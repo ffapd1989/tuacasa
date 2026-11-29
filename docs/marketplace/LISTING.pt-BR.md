@@ -8,10 +8,10 @@ explica em português o que vai em cada campo.
 
 As imagens desta pasta são geradas pelo `npm run promo` (em `streamdeck-plugin/`), a partir
 das mesmas funções que desenham a tecla física e das imagens do painel em
-[../img/](../img/). Mudou as teclas ou o painel, rode de novo. Onde aparece um Stream Deck,
-ele é a imagem oficial do Stream Deck MK.2 da Elgato Media Room, com as teclas postas nas
-telas dele: a revisão recusa desenho caseiro de hardware da Elgato (veja o
-[THIRD-PARTY.pt-BR.md](../../THIRD-PARTY.pt-BR.md#arte)).
+[../img/](../img/). Mudou as teclas ou o painel, rode de novo. As teclas aparecem
+soltas, sem aparelho em volta. A revisão recusou como imprecisos tanto um aparelho desenhado
+quanto as teclas montadas sobre a foto oficial do aparelho da Elgato, e os plugins aprovados
+mostram as teclas soltas assim.
 
 ## Produto
 

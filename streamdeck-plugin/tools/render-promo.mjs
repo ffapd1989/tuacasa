@@ -1,8 +1,7 @@
 // SPDX-FileCopyrightText: 2026 Felipe Drummond
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { allOffKey, blindKey, deviceKey, sceneKey, PLAIN_LABEL, PLAIN_LOOK } from "../src/keys.ts";
@@ -26,53 +25,11 @@ function screenshot(name, html, width, height, outFile) {
   console.log(`wrote ${outFile}`);
 }
 
-const OFFICIAL_DECK = {
-  url: "https://res.cloudinary.com/corsairdam/image/upload/v1774609007/Stream_Deck_MK.2_Device_Shot_02_No_Cable_Shadow_u0zfei.png",
-  sha256: "2a148b2da3c6d906b3730bc14bb587c7b0d3365d0e8b36107c2c923fb2769d38",
-  width: 6000,
-  crop: { left: 858, top: 770, width: 4434, height: 2812 },
-  keyGrid: [[471.5577, -43.356198, 1463.8627], [0.88889826, 355.27017, 1252.8023], [-0.00095723923, -0.013327512, 1]],
-  keyPitch: 1.44,
-};
-const KEY_BLEED = 0.05;
-const KEY_SIZE = 200;
-const officialDeckFile = join(workDir, "stream-deck-mk2.png");
-if (!existsSync(officialDeckFile)) {
-  const response = await fetch(OFFICIAL_DECK.url);
-  if (!response.ok) throw new Error(`download failed: ${response.status} ${OFFICIAL_DECK.url}`);
-  writeFileSync(officialDeckFile, Buffer.from(await response.arrayBuffer()));
-}
-const deckDigest = createHash("sha256").update(readFileSync(officialDeckFile)).digest("hex");
-if (deckDigest !== OFFICIAL_DECK.sha256) {
-  rmSync(officialDeckFile);
-  throw new Error(`Stream Deck image hash mismatch: got ${deckDigest}, expected ${OFFICIAL_DECK.sha256}`);
-}
-
-const multiply = (left, right) => left.map((row) =>
-  right[0].map((_, column) => row.reduce((sum, value, index) => sum + value * right[index][column], 0)));
-
-const OFFICIAL_DECK_STYLE = `.official-deck{position:relative;flex:none}
-    .official-deck .device{position:absolute;max-width:none;display:block}
-    .official-deck .key{position:absolute;left:0;top:0;width:${KEY_SIZE}px;height:${KEY_SIZE}px;
-      transform-origin:0 0;border-radius:22px;background:#000;display:block}`;
-
-function officialDeck(keys, width) {
-  const { crop, keyGrid, keyPitch } = OFFICIAL_DECK;
-  const scale = width / crop.width;
-  const toScreen = [[scale, 0, -scale * crop.left], [0, scale, -scale * crop.top], [0, 0, 1]];
-  const stretch = (1 + 2 * KEY_BLEED) / KEY_SIZE;
-  const keyImages = keys.map((uri, index) => {
-    const column = index % 5;
-    const row = Math.floor(index / 5);
-    const toFlat = [[stretch, 0, column * keyPitch - KEY_BLEED], [0, stretch, row * keyPitch - KEY_BLEED], [0, 0, 1]];
-    const [[a, b, c], [d, e, f], [g, h, i]] = multiply(multiply(toScreen, keyGrid), toFlat);
-    const matrix = [a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, c, f, 0, i].map((value) => +value.toPrecision(10));
-    return `<img class="key" src="${uri}" style="transform:matrix3d(${matrix.join(",")})">`;
-  }).join("");
-  return `<div class="official-deck" style="width:${width}px;height:${Math.round(crop.height * scale)}px">` +
-    `<img class="device" src="${pathToFileURL(officialDeckFile).href}" style="width:${OFFICIAL_DECK.width * scale}px;` +
-    `left:${-crop.left * scale}px;top:${-crop.top * scale}px">${keyImages}</div>`;
-}
+const LOOSE_KEYS_STYLE = `.loose-keys{display:grid;grid-template-columns:repeat(5,var(--key));gap:var(--gap);flex:none}
+    .loose-keys img{display:block;width:var(--key);height:var(--key);border-radius:14%;background:#000;
+      border:1px solid #30353f;box-shadow:0 14px 30px rgba(0,0,0,.45)}`;
+const looseKeys = (keys, size, gap) =>
+  `<div class="loose-keys" style="--key:${size}px;--gap:${gap}px">${keys.map((uri) => `<img src="${uri}">`).join("")}</div>`;
 
 const look = (icon, over = {}) => ({ ...PLAIN_LOOK, icon, ...over, label: { ...PLAIN_LABEL } });
 
@@ -123,7 +80,7 @@ const heroPage = (copy, deckMarkup) => `<!doctype html><meta charset="utf-8"><st
       display:grid;grid-template-columns:repeat(5,96px);gap:12px;
       box-shadow:0 30px 60px rgba(0,0,0,.45)}
     .deck img{width:96px;height:96px;border-radius:12px;display:block;background:#000}
-    ${OFFICIAL_DECK_STYLE}
+    ${LOOSE_KEYS_STYLE}
   </style>
   <div class="copy">
     <div class="brand"><img src="data:image/svg+xml;utf8,${encodeURIComponent(brandMarkSvg)}">Tua Casa</div>
@@ -161,7 +118,7 @@ for (const [locale, copy] of Object.entries(COPY)) {
 
 const storeDir = join(repoRoot, "docs", "marketplace");
 mkdirSync(storeDir, { recursive: true });
-const hero = heroPage(COPY.en, officialDeck(heroKeysEnglish, 640)).replace("<style>", "<style>html{zoom:1.5}");
+const hero = heroPage(COPY.en, looseKeys(heroKeysEnglish, 104, 14)).replace("<style>", "<style>html{zoom:1.5}");
 screenshot("store-thumbnail", hero, 1920, 960, join(storeDir, "thumbnail.png"));
 screenshot("store-gallery-1", hero, 1920, 960, join(storeDir, "gallery-1-home.png"));
 screenshot("store-app-icon", iconPage(288), 288, 288, join(storeDir, "app-icon.png"));
@@ -175,11 +132,11 @@ const slide = (title, body, visual) => `<!doctype html><meta charset="utf-8"><st
     h1{font-size:68px;line-height:1.08;margin:0 0 28px;font-weight:700;letter-spacing:-.01em}
     p{font-size:27px;line-height:1.5;color:#aab1bb;margin:0}
     .visual{flex:1;display:flex;justify-content:center;align-items:center;gap:36px}
-    ${OFFICIAL_DECK_STYLE}
+    ${LOOSE_KEYS_STYLE}
     .panel{width:500px;border-radius:14px;border:1px solid #262a32;display:block;
       box-shadow:0 30px 60px rgba(0,0,0,.45)}
   </style><div class="copy"><h1>${title}</h1><p>${body}</p></div><div class="visual">${visual}</div>`;
-const deck = (keys) => officialDeck(keys, 900);
+const deck = (keys) => looseKeys(keys, 150, 20);
 const panels = (...names) => names.map((name) =>
   `<img class="panel" src="${pathToFileURL(join(repoRoot, "docs", "img", `${name}-en.png`)).href}">`).join("");
 const english = keyText("en");
