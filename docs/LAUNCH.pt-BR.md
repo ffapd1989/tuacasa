@@ -64,8 +64,8 @@ demonstração.
 Os três posts do Reddit em inglês — r/StreamDeck, r/homeautomation (ou r/smarthome) e
 r/smartlife — estão no [LAUNCH.md](LAUNCH.md#announcement-posts). O primeiro fala com quem tem
 Stream Deck. O segundo fala com quem entende de automação residencial, e por isso traz as
-medições. O terceiro fala com quem usa o app Smart Life e talvez nunca tenha visto um Stream
-Deck, então começa explicando o que é e do que o plugin precisa.
+medições. O terceiro, curto de propósito, fala com quem usa o app Smart Life e já sabe o que
+é um Stream Deck.
 
 **Reddit em português** — r/brdev, com a flair de projeto, e as comunidades brasileiras de
 Stream Deck ou de casa inteligente que estiverem ativas. Anexe a

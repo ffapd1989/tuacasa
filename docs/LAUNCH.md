@@ -136,38 +136,23 @@ Source: https://github.com/ffapd1989/tuacasa (GPL-3.0, Windows)
 
 **Reddit — r/smartlife**
 
-Written for people who use the Smart Life app and may never have seen a Stream Deck, so it
-says what one is and what the plugin needs before anything else.
+Short on purpose: the reader knows what a Stream Deck is and only wants to know what the
+plugin does with the Smart Life devices.
 
 ```text
-Title: I put my Smart Life devices on physical buttons that show live state (free Stream Deck plugin, now on the Elgato Marketplace)
+Title: Free Stream Deck plugin for Smart Life devices, now on the Elgato Marketplace
 
 Body:
-If you have a Windows PC on a desk and an Elgato Stream Deck (the small keypad where every key is a tiny screen), this might be useful to you. I wrote a free plugin that turns its keys into switches for the devices already in your Smart Life app, and it just went live on the Elgato Marketplace.
+Tua Casa puts your Smart Life lights, plugs, wall switches, blinds and Tap-to-Run scenes on Stream Deck keys.
 
-I built it because I was tired of unlocking my phone and waiting for the app to load just to turn on a lamp.
+- Local control, about 100 ms per press, with cloud fallback
+- Live state on every key, including watts on plugs that measure them
+- Pairing with your Smart Life user code and a QR scan, no developer account
 
-What you get:
-
-- One key per device, or per gang of a wall switch. A 3-gang switch becomes three keys, each with its own name.
-- Live state on the key: lit when the light is on, the watts when the plug measures them. If someone switches it from the app, the key updates within seconds.
-- Speed: commands go over your home network straight to the device, about 100 ms per press, instead of a trip through the cloud. Devices that refuse local control use the cloud on their own.
-- Blinds and curtain motors: open, close, stop or move by a step, and the key shows the position.
-- Your Tap-to-Run scenes on a key, or record what's on right now and replay it with a tap.
-- All off: hold the key and everything it can reach switches off.
-
-Setup happens inside the Stream Deck app. In Smart Life, go to Me → ⚙ → Account and Security → User Code, type that code into the plugin's panel, and scan the QR code it shows with the Smart Life app. Your devices show up in a list. No Tuya developer account, no terminal, and the Smart Life app keeps working as before.
-
-What you need: Windows 10 or 11, a Stream Deck with the Stream Deck app 7.1 or later, and the PC on the same network as your devices.
-
-It's an independent, free and open-source project (GPL-3.0), not made by Tuya or Smart Life.
+Windows, free and open source (GPL-3.0). Not affiliated with Tuya or Smart Life.
 
 Marketplace: https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a
-Source and known limits: https://github.com/ffapd1989/tuacasa
-
-If you also control your devices locally with Home Assistant, check LIMITS.md first: each device accepts only one local connection at a time.
-
-If you try it, tell me which devices worked and which didn't. Happy to help with pairing in the comments.
+Source: https://github.com/ffapd1989/tuacasa
 ```
 
 **Reddit in Portuguese, and LinkedIn** — in [LAUNCH.pt-BR.md](LAUNCH.pt-BR.md#posts-de-divulgação).
