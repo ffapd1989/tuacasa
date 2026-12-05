@@ -136,23 +136,25 @@ Source: https://github.com/ffapd1989/tuacasa (GPL-3.0, Windows)
 
 **Reddit — r/smartlife**
 
-Short on purpose: the reader knows what a Stream Deck is and only wants to know what the
-plugin does with the Smart Life devices.
+Short and personal on purpose: the reader knows what a Stream Deck is and only wants to know
+what the plugin does with the Smart Life devices.
 
 ```text
-Title: Free Stream Deck plugin for Smart Life devices, now on the Elgato Marketplace
+Title: Made a free Stream Deck plugin for Smart Life devices, and it's now on the Elgato Marketplace
 
 Body:
-Tua Casa puts your Smart Life lights, plugs, wall switches, blinds and Tap-to-Run scenes on Stream Deck keys.
+Hey everyone!
 
-- Local control, about 100 ms per press, with cloud fallback
-- Live state on every key, including watts on plugs that measure them
-- Pairing with your Smart Life user code and a QR scan, no developer account
+I made a Stream Deck plugin to put my Smart Life stuff on the keys, and it just got approved on the Elgato Marketplace, so I figured some of you might like it.
 
-Windows, free and open source (GPL-3.0). Not affiliated with Tuya or Smart Life.
+It handles lights, plugs, wall switches, blinds and your Tap-to-Run scenes. Commands go over the local network, about 100 ms per press, and fall back to the cloud when a device won't talk locally. Every key shows the live state, even the watts on plugs that measure them. Pairing is just your Smart Life user code and a QR scan, no developer account needed.
+
+It's Windows only, free and open source (GPL-3.0). Just a side project of mine, not affiliated with Tuya or Smart Life.
 
 Marketplace: https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a
 Source: https://github.com/ffapd1989/tuacasa
+
+If you give it a try, let me know how it goes with your devices. Happy to help in the comments!
 ```
 
 **Reddit in Portuguese, and LinkedIn** — in [LAUNCH.pt-BR.md](LAUNCH.pt-BR.md#posts-de-divulgação).
