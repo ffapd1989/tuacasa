@@ -16,7 +16,7 @@ again.
 |---|---|
 | Visibility | Public |
 | Description | see below |
-| Website | `https://github.com/ffapd1989/tuacasa/releases/latest` |
+| Website | `https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a` |
 | Topics | `stream-deck` `streamdeck-plugin` `elgato` `tuya` `smart-life` `smart-home` `home-automation` `local-control` `windows` |
 | Social preview | [img/social-preview-en.png](img/social-preview-en.png) — 1280×640 |
 | Issues | on |
@@ -33,7 +33,7 @@ Edit*. Everything else in the table can be set from a terminal:
 
 ```powershell
 gh repo edit ffapd1989/tuacasa --visibility public --accept-visibility-change-consequences `
-  --homepage "https://github.com/ffapd1989/tuacasa/releases/latest" `
+  --homepage "https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a" `
   --add-topic stream-deck,streamdeck-plugin,elgato,tuya,smart-life,smart-home,home-automation,local-control,windows
 gh api -X PUT repos/ffapd1989/tuacasa/private-vulnerability-reporting
 ```
@@ -93,20 +93,31 @@ of other activity. Attach the social preview, or better, the demo video below.
 **Reddit — r/StreamDeck**
 
 ```text
-Title: I made a free, open-source plugin to control Tuya / Smart Life devices from the Stream Deck — locally, about 100 ms per press, with live state on the keys
+Title: My free plugin for Tuya / Smart Life devices is now on the Elgato Marketplace: local control, about 100 ms per press, live state on the keys
 
 Body:
-My house runs on cheap Tuya-based switches, sockets and blind motors, and I wanted them on my Stream Deck without opening the phone. So I built Tua Casa.
+My house runs on cheap Tuya-based switches, sockets and blind motors, the kind you pair with the Smart Life app. I got tired of unlocking my phone to turn on a lamp, so I wrote a Stream Deck plugin for them. It just went live on the Elgato Marketplace, so it's a one-click install now.
 
-- One key per wall key: a 4-gang switch becomes four keys
-- Keys show live state (lit when the light is on, watts when the socket measures) and update when someone uses the phone
-- Commands go over your own network, about 100 ms; devices that refuse local control fall back to the cloud automatically
-- Blinds, scenes from your app or recorded on the Deck, and a hold-to-fire "all off"
-- Pairing happens inside the Stream Deck panel: type your app's user code, scan a QR. No terminal, no developer account
+What a key can do:
 
-Windows only. Free, GPL-3.0. Download (one file, double-click): https://github.com/ffapd1989/tuacasa/releases/latest
+- Lights and sockets: on and off, with live state. The key lights up when the light is on and shows the watts if the socket measures them. Switch it from the phone and the key catches up within seconds.
+- Each gang of a wall switch gets its own key, so a 4-gang switch becomes four keys, each with its own name.
+- Blinds: open, close, stop, or move by a step you choose. The key draws the blind where it really is.
+- Scenes: run one you built in the app, or record what's on right now and replay it with a tap.
+- All off: you have to hold it. A stray tap does nothing.
 
-Honest limits are in LIMITS.md, including the one about the login identity it shares with Home Assistant's Tuya integration.
+Commands go straight over your own network. Keeping one connection open per device took a press from 404 ms to 101 ms in my house. Devices that refuse local control fall back to the cloud on their own, and the key shows a small blue dot when that happens.
+
+Pairing happens inside the Stream Deck panel: type the user code from the Smart Life app, scan a QR code with the same app, done. No terminal, no Tuya developer account, and Python ships inside the plugin.
+
+Windows only. Free and open source (GPL-3.0). The interface speaks English, Portuguese and Spanish, and you can pick font, size, icon and colour per key.
+
+Marketplace: https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a
+Source: https://github.com/ffapd1989/tuacasa
+
+If you already run Home Assistant with local Tuya control, read LIMITS.md first: each device accepts one local connection at a time, and the pairing borrows the app identity Tuya issued to Home Assistant's integration.
+
+I'd love to hear which devices work for you and which don't.
 ```
 
 **Reddit — r/homeautomation or r/smarthome**
@@ -119,10 +130,11 @@ Tua Casa is a Stream Deck plugin that keeps a persistent local connection to eac
 
 Pairing uses the same user-code + QR flow as Home Assistant's Tuya integration, done entirely inside the Stream Deck panel.
 
-https://github.com/ffapd1989/tuacasa — GPL-3.0, Windows.
+Elgato Marketplace: https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a
+Source: https://github.com/ffapd1989/tuacasa (GPL-3.0, Windows)
 ```
 
-**LinkedIn, in Portuguese** — in [LAUNCH.pt-BR.md](LAUNCH.pt-BR.md#posts-de-divulgação).
+**Reddit in Portuguese, and LinkedIn** — in [LAUNCH.pt-BR.md](LAUNCH.pt-BR.md#posts-de-divulgação).
 
 ## Demo video
 

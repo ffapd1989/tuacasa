@@ -6,9 +6,9 @@ Tudo o que vai para o GitHub e para fora numa versão, pronto para colar: a vitr
 repositório, a versão para baixar e os posts que levam gente até ela. A listagem da loja da
 Elgato tem arquivo próprio, o [marketplace/LISTING.pt-BR.md](marketplace/LISTING.pt-BR.md).
 
-Os textos que vão para o GitHub e para o Reddit ficam em inglês, porque é a língua do
+Os textos que vão para o GitHub e para os Reddits em inglês ficam em inglês, porque é a língua do
 repositório; eles estão no [LAUNCH.md](LAUNCH.md) e não se repetem aqui. Este arquivo explica
-o que cada um é e traz o que é em português: o post do LinkedIn.
+o que cada um é e traz o que é em português: o post do Reddit brasileiro e o do LinkedIn.
 
 As imagens são geradas, não feitas à mão: o `npm run promo` (em `streamdeck-plugin/`)
 redesenha tudo a partir das mesmas funções que desenham a tecla física. Mudaram as teclas,
@@ -20,7 +20,7 @@ rode de novo.
 |---|---|
 | Visibilidade | Público |
 | Descrição | o bloco em inglês do [LAUNCH.md](LAUNCH.md#repository-settings) — 224 dos 350 caracteres que o GitHub permite |
-| Site | `https://github.com/ffapd1989/tuacasa/releases/latest` |
+| Site | `https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a` |
 | Tópicos | `stream-deck` `streamdeck-plugin` `elgato` `tuya` `smart-life` `smart-home` `home-automation` `local-control` `windows` |
 | Prévia social | [img/social-preview-en.png](img/social-preview-en.png) — 1280×640 |
 | Issues | ligadas |
@@ -64,6 +64,40 @@ demonstração.
 Os dois posts do Reddit — r/StreamDeck e r/homeautomation (ou r/smarthome) — estão em
 inglês no [LAUNCH.md](LAUNCH.md#announcement-posts). O primeiro fala com quem tem Stream
 Deck; o segundo, com quem entende de automação residencial, e por isso traz as medições.
+
+**Reddit em português** — r/brdev, com a flair de projeto, e as comunidades brasileiras de
+Stream Deck ou de casa inteligente que estiverem ativas. Anexe a
+[prévia em português](img/social-preview-pt.png):
+
+```text
+Título: Fiz um plugin gratuito que põe as luzes e tomadas Smart Life / Tuya no Stream Deck, e ele acabou de entrar na loja da Elgato
+
+Corpo:
+A minha casa roda com interruptores, tomadas e motores de persiana baratos, desses que a gente pareia pelo app Smart Life. Cansei de desbloquear o celular para acender um abajur e escrevi um plugin de Stream Deck para eles. Ele acabou de ser aprovado no Elgato Marketplace, então agora instala com um clique.
+
+O que uma tecla faz:
+
+- Luz e tomada: liga e desliga, com o estado ao vivo. A tecla acende quando a luz está acesa e mostra os watts quando a tomada mede. Se alguém mexe pelo celular, a tecla acompanha em poucos segundos.
+- Cada tecla do interruptor de parede vira uma tecla no Deck, então um interruptor de quatro teclas vira quatro, cada uma com o seu nome.
+- Persiana: abre, fecha, para ou anda um passo que você escolhe. A tecla desenha a persiana onde ela realmente está.
+- Cena: dispara uma que você montou no app, ou grava o que está ligado agora e repete com um toque.
+- Apagar tudo: só funciona se você segurar a tecla. Um toque sem querer não faz nada.
+
+Os comandos vão direto pela rede de casa, sem dar a volta pela internet. Manter uma conexão aberta com cada aparelho derrubou o toque de 404 ms para 101 ms aqui em casa. O aparelho que recusa conexão local cai sozinho para a nuvem, e a tecla ganha um pontinho azul quando isso acontece.
+
+O pareamento acontece dentro do painel do Stream Deck: você digita o código de usuário do app Smart Life, escaneia um QR com o mesmo app e pronto. Sem terminal, sem conta de desenvolvedor na Tuya, e o Python já vem dentro do plugin.
+
+Por dentro, é TypeScript sobre o SDK do Stream Deck conversando com um processo em Python que segura as conexões locais. A IA escreveu boa parte do código; o meu trabalho foi testar, medir e decidir.
+
+Só para Windows. Gratuito e de código aberto (GPL-3.0), com interface em português, inglês e espanhol.
+
+Loja da Elgato: https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a
+Código: https://github.com/ffapd1989/tuacasa
+
+Quem já usa o Home Assistant com controle local da Tuya, leia o LIMITS.md antes: cada aparelho aceita uma conexão local por vez, e o pareamento usa a identidade de app que a Tuya deu à integração do Home Assistant.
+
+Quero saber quais aparelhos funcionaram aí e quais não.
+```
 
 **LinkedIn**, com a [prévia em português](img/social-preview-pt.png):
 

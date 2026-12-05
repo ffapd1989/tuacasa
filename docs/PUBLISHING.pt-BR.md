@@ -7,7 +7,7 @@ Onde o Tua Casa é distribuído, e o que cada destino exige dele.
 | Destino | Situação |
 |---|---|
 | **Versão no GitHub** | no ar, hoje na v1.0.1 — os passos e os textos estão no [LAUNCH.pt-BR.md](LAUNCH.pt-BR.md) |
-| **Loja da Elgato (Marketplace)** | submetida e em revisão — listagem, arte e o checklist de submissão estão em [marketplace/LISTING.pt-BR.md](marketplace/LISTING.pt-BR.md) |
+| **Loja da Elgato (Marketplace)** | [no ar](https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a) desde 3 de dezembro de 2026, hoje na v1.0.1 — listagem, arte e o checklist de submissão estão em [marketplace/LISTING.pt-BR.md](marketplace/LISTING.pt-BR.md) |
 
 ## Resolvido
 

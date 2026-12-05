@@ -3,10 +3,12 @@
 # Tua Casa — a sua casa no Stream Deck
 
 [![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0--or--later-3B6FD4)](LICENSE)
+[![Privacidade](https://img.shields.io/badge/privacidade-nada%20%C3%A9%20coletado-6E56CF)](PRIVACY.pt-BR.md)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%20%2F%2011-0078D4)
 ![Stream Deck](https://img.shields.io/badge/Stream%20Deck-7.1%2B-101014)
 ![Interface](https://img.shields.io/badge/interface-pt%20%C2%B7%20en%20%C2%B7%20es-2E7D74)
 ![Compatível com](https://img.shields.io/badge/compat%C3%ADvel%20com-Tuya%C2%AE%20%C2%B7%20Smart%20Life%C2%AE-5A6B7C)
+[![Elgato Marketplace](https://img.shields.io/badge/Elgato%20Marketplace-dispon%C3%ADvel-1F6FEB)](https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a)
 [![Baixar](https://img.shields.io/github/v/release/ffapd1989/tuacasa?label=baixar&color=ffb02e)](https://github.com/ffapd1989/tuacasa/releases/latest)
 
 ![Tua Casa: a sua casa no Stream Deck](docs/img/social-preview-pt.png)
@@ -74,6 +76,11 @@ Mais nada. O plugin leva o próprio Python dentro dele, então não há o que in
 o que digitar num terminal.
 
 ## Instalar
+
+Pegue na **[loja da Elgato](https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a)**.
+É gratuito, e o app do Stream Deck instala sozinho.
+
+Ou instale à mão:
 
 1. Baixe o `com.felipedrummond.tuacasa.streamDeckPlugin` da
    [versão mais recente](https://github.com/ffapd1989/tuacasa/releases/latest).
