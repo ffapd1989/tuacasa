@@ -87,7 +87,7 @@ Os comandos vão direto pela rede de casa, sem dar a volta pela internet. Manter
 
 O pareamento acontece dentro do painel do Stream Deck: você digita o código de usuário do app Smart Life, escaneia um QR com o mesmo app e pronto. Sem terminal, sem conta de desenvolvedor na Tuya, e o Python já vem dentro do plugin.
 
-Por dentro, é TypeScript sobre o SDK do Stream Deck conversando com um processo em Python que segura as conexões locais. A IA escreveu boa parte do código; o meu trabalho foi testar, medir e decidir.
+Por dentro, é TypeScript sobre o SDK do Stream Deck conversando com um processo em Python que segura as conexões locais. A IA escreveu boa parte do código, e o meu trabalho foi testar, medir e decidir.
 
 Só para Windows. Gratuito e de código aberto (GPL-3.0), com interface em português, inglês e espanhol.
 
