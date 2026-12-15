@@ -63,6 +63,13 @@ O vocabulário de tags só aparece dentro do Maker Console. O que escolher lá:
 Os mesmos do [LISTING.md](LISTING.md#additional-links): código e documentação, política de
 privacidade, suporte (issues) e limitações conhecidas.
 
+## Notas da versão — 1.1.0
+
+O número é o `Version` do manifest no momento em que o pacote é gerado (`1.1.0.0`). O texto
+para colar está no [LISTING.md](LISTING.md#release-notes--110): um título em negrito e três
+itens, que dizem que aparelho que aparece na rede passa a usá-la sozinho e que aparelho em
+endereço novo reconecta, que o reescanear leva 20 segundos e que a nuvem fica pronta em 10.
+
 ## Notas da versão — a primeira na loja
 
 O número da versão é o `Version` do manifest no momento em que o pacote é gerado. Este campo

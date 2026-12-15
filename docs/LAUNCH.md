@@ -42,20 +42,21 @@ gh api -X PUT repos/ffapd1989/tuacasa/private-vulnerability-reporting
 
 | Field | Value |
 |---|---|
-| Tag | `v1.0.1` |
-| Title | `Tua Casa 1.0.1` |
+| Tag | `v1.1.0` |
+| Title | `Tua Casa 1.1.0` |
 | Asset | `dist/com.felipedrummond.tuacasa.streamDeckPlugin`, built by `npm run pack` from the tagged commit |
 
-The version in the tag must match `Version` in the manifest (`1.0.1.0` — the Stream Deck
+The version in the tag must match `Version` in the manifest (`1.1.0.0` — the Stream Deck
 wants four digits). Each release's notes open with what changed since the one before, then
-repeat the install steps and the feature list for whoever arrives for the first time.
+repeat the install steps and the feature list for whoever arrives for the first time. The
+full history is in [CHANGELOG.md](../CHANGELOG.md).
 
 Release notes:
 
 ```markdown
-![Tua Casa: your home on the Stream Deck](https://raw.githubusercontent.com/ffapd1989/tuacasa/v1.0.1/docs/img/social-preview-en.png)
+![Tua Casa: your home on the Stream Deck](https://raw.githubusercontent.com/ffapd1989/tuacasa/v1.1.0/docs/img/social-preview-en.png)
 
-**New in 1.0.1:** the plugin icon now carries the name, "Tua Casa", so it is easy to spot in the Stream Deck app. Nothing else changes: installing it over 1.0.0 keeps your keys and your paired account.
+**New in 1.1.0:** devices that turn up on your network later move to it on their own, with no *Rescan network*, and a device the router moved to a new address reconnects by itself. Rescanning takes about 20 seconds instead of a minute, and cloud devices and app scenes are ready about 10 seconds after the computer starts, instead of 40. Installing it over 1.0.x keeps your keys and your paired account. Everything that changed: [CHANGELOG.md](https://github.com/ffapd1989/tuacasa/blob/main/CHANGELOG.md).
 
 ## Install
 
@@ -71,7 +72,7 @@ Python comes inside the package, so there is nothing else to install and no term
 - **Blind**: open, close, stop, or move by a step. The key draws where the blind really is.
 - **Scene**: run a scene from your app, or record what is on right now and replay it with a tap.
 - **All off**: hold it to switch off everything it can reach.
-- Commands go straight over your own network, in about 100 ms. Devices that refuse local connections fall back to the cloud on their own.
+- Commands go straight over your own network, in about 100 ms. Devices the plugin does not find there go through the cloud, and those that turn up later move to the network on their own.
 
 **Requirements:** Windows 10 or 11, Stream Deck 7.1 or later, devices already working in the Smart Life or Tuya Smart app, and the PC on the same network as them. What does not work, and why: [LIMITS.md](https://github.com/ffapd1989/tuacasa/blob/main/LIMITS.md).
 
@@ -81,8 +82,8 @@ Tuya®, Smart Life® and Tuya Smart® are registered trademarks of their respect
 ```
 
 ```powershell
-gh release create v1.0.1 dist/com.felipedrummond.tuacasa.streamDeckPlugin `
-  --title "Tua Casa 1.0.1" --notes-file <file with the notes above>
+gh release create v1.1.0 dist/com.felipedrummond.tuacasa.streamDeckPlugin `
+  --title "Tua Casa 1.1.0" --notes-file <file with the notes above>
 ```
 
 ## Announcement posts

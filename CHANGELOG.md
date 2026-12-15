@@ -1,0 +1,40 @@
+*Language: **English** · [Português](CHANGELOG.pt-BR.md)*
+
+# Changelog
+
+## 1.1.0 — 2026-12-15
+
+**New**
+
+- Devices that turn up on your network move to it on their own, with no *Rescan network*:
+  one the last scan missed, one that was switched off during pairing, one the router moved
+  to a new address. The plugin listens for 18 seconds when it starts and every five minutes
+  after, and moves a device only once it accepts the key saved for it.
+
+**Faster**
+
+- *Rescan network* takes about 20 seconds instead of about a minute.
+- After the computer starts, devices that go through the cloud and the scenes from your app
+  are ready in about 10 seconds instead of about 40.
+
+**Fixed**
+
+- After a rescan, a device on a new address came back only once the plugin restarted.
+
+**Good to know**
+
+- Windows lets only one program at a time listen for Tuya devices on the network. Another
+  local Tuya tool on the same computer, such as Home Assistant, now takes turns with the
+  plugin. [LIMITS.md](LIMITS.md) explains.
+- [LIMITS.md](LIMITS.md) no longer says that a device rejecting its key switches to the
+  cloud on its own. It does not, yet: its key shows no answer until you re-pair the device
+  in the app and rescan.
+
+## 1.0.1 — 2026-11-21
+
+- The plugin icon carries the name, "Tua Casa", so it is easy to spot in the Stream Deck app.
+
+## 1.0.0 — 2026-11-08
+
+- First release: lights, sockets, wall switches, blinds and scenes from devices on the
+  Tuya® or Smart Life® platform, over your own network, with live state on every key.

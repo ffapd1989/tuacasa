@@ -74,6 +74,18 @@ The tag vocabulary is only visible inside Maker Console. What to pick there:
 | Support | https://github.com/ffapd1989/tuacasa/issues |
 | Known limits | https://github.com/ffapd1989/tuacasa/blob/main/LIMITS.md |
 
+## Release notes — 1.1.0
+
+The version number is whatever `Version` in the manifest says when the package is built
+(`1.1.0.0`). The field takes Markdown.
+
+```markdown
+**What's new in 1.1.0**
+- Devices that turn up on your network later move to it on their own, no rescan needed, and a device on a new address reconnects by itself
+- *Rescan network* takes about 20 seconds instead of a minute
+- Cloud devices and app scenes are ready about 10 seconds after the computer starts, instead of 40
+```
+
 ## Release notes — the first Marketplace version
 
 The version number is whatever `Version` in the manifest says when the package is built. The
