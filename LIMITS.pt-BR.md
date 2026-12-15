@@ -23,13 +23,17 @@ O que isso significa para você:
 
 **Aparelhos que rejeitam a chave local.** Alguns respondem na porta 6668, são corretamente
 identificados, e mesmo assim recusam a chave que a conta entrega — erro `914`. Reparear o
-aparelho no app do celular e reescanear costuma resolver. Quando não resolve e o aparelho está
-online, o plugin cai sozinho para o caminho de nuvem.
+aparelho no app do celular e reescanear costuma resolver. Até lá, um aparelho que o plugin ouve
+na rede fica no caminho local, e a tecla dele aparece sem resposta: por enquanto, nada o passa
+sozinho para a nuvem. Se ele estava no caminho de nuvem quando o plugin o ouviu, continua lá, e
+o registro avisa uma vez que ele recusa a chave guardada.
 
 **Aparelhos que anunciam um endereço inalcançável.** Um aparelho pode anunciar um IP que não
 responde a ARP nem a ping — o pacote nem sai da máquina. Isso é problema de topologia de rede
 (em geral um nó de mesh que repassa broadcast mas não unicast), não algo que o plugin possa
-contornar. Esses ficam inutilizáveis localmente e, se online, são comandados pela nuvem.
+contornar. Esses ficam inutilizáveis localmente. Um reescanear ainda os põe no caminho local,
+onde a tecla aparece sem resposta. Se um deles estava no caminho de nuvem quando começou a
+anunciar, continua lá, e o registro avisa que ele não responde naquele endereço.
 
 **Aparelhos que declaram não ter suporte local.** Fechaduras e algumas pontes de infravermelho
 reportam `supportsLocal: false`. O fabricante não permite controle local neles, por desenho. Não

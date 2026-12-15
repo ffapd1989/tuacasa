@@ -175,20 +175,22 @@ def scan_lan_in_background():
     return scan
 
 
-def answers_locally(record: dict, seen: dict) -> bool:
+def local_error(record: dict, seen: dict) -> str:
     try:
         link = tinytuya.Device(record["id"], seen["ip"], record["localKey"],
                                version=float(seen["version"]))
-    except Exception:
-        return False
+    except Exception as error:
+        return type(error).__name__
     try:
         link.set_socketTimeout(SOCKET_SECONDS)
         answer = link.status()
-    except Exception:
-        answer = None
+    except Exception as error:
+        answer = {"Err": type(error).__name__}
     finally:
         link.close()
-    return isinstance(answer, dict) and "dps" in answer
+    if not isinstance(answer, dict):
+        return "no answer"
+    return "" if "dps" in answer else str(answer.get("Err", "no answer"))
 
 
 def serialize_token_refresh(api) -> None:
@@ -589,7 +591,7 @@ class Hub:
         self.names = {}
         self.pairing = None
         self.session_expired = False
-        self.refused = set()
+        self.reported = set()
         self.inventory_lock = threading.RLock()
         self._load()
 
@@ -801,12 +803,15 @@ class Hub:
             if record["onLan"]:
                 if (record["ip"], record["version"]) != (seen["ip"], seen["version"]):
                     changes.append((identifier, seen, f"moved to {seen['ip']}, reconnecting"))
-            elif answers_locally(record, seen):
+            elif not (error := local_error(record, seen)):
                 changes.append((identifier, seen, f"now through your network ({seen['ip']})"))
-            elif identifier not in self.refused:
-                self.refused.add(identifier)
-                log(f"[{record['name']}] on your network but refuses the saved key: "
-                    "re-pair it in the app, then rescan")
+            elif identifier not in self.reported:
+                self.reported.add(identifier)
+                log(f"[{record['name']}] " + (
+                    "on your network but refuses the saved key: re-pair it in the app, "
+                    "then rescan" if error == "914" else
+                    f"announces {seen['ip']} but does not answer there ({error}): "
+                    "staying on the cloud"))
         if not changes:
             return
         with self.inventory_lock:

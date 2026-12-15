@@ -67,14 +67,14 @@ Os aparelhos se anunciam na rede por broadcast UDP, e esse anúncio carrega o en
 versão de protocolo que o aparelho fala
 ([`worker/tuacasa.py:163`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L163)).
 O worker cruza isso com o inventário da conta
-([`worker/tuacasa.py:548`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L548)):
+([`worker/tuacasa.py:550`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L550)):
 a rede diz *onde*, a conta diz *o quê* e *com qual chave*. Os comandos então vão direto
 por TCP 6668, cifrados em AES, numa conexão mantida aberta por aparelho.
 
 Depois disso, o worker continua escutando a rede por 18 segundos, logo que inicia e depois
 a cada cinco minutos. Um aparelho que aparece mais tarde, desligado durante o pareamento ou
 levado a outro endereço pelo roteador, passa sozinho para a rede local quando aceita a chave
-guardada para ele ([`worker/tuacasa.py:794`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L794)).
+guardada para ele ([`worker/tuacasa.py:796`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L796)).
 Aparelho que recusa a chave continua pela nuvem, e o registro avisa uma vez.
 
 Dois vocabulários se encontram aqui, e vale conhecer a diferença:
@@ -102,7 +102,9 @@ Alguns limites são da plataforma, não deste plugin:
 - Aparelhos que **anunciam um endereço que não responde**. É problema de topologia de
   rede, em geral um nó mesh que reencaminha broadcast mas não unicast.
 
-Os três caem na rota da conta quando o aparelho está online. A lista completa, com os
+O plugin manda pela conta o aparelho que ele não ouve na rede, o que cobre fechaduras e
+subdispositivos. Um aparelho que ele ouve mas não alcança, como o do terceiro caso, ainda
+não passa para a conta: a tecla dele aparece sem resposta. A lista completa, com os
 códigos de erro que os distinguem, está no [LIMITS.pt-BR.md](../LIMITS.pt-BR.md).
 
 ## Vizinhos que vale conhecer

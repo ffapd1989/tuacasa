@@ -23,13 +23,17 @@ What that means for you:
 
 **Devices that reject the local key.** Some devices answer on port 6668, are correctly
 identified, and still refuse the key the account hands out — error `914`. Re-pairing the device
-in the phone app and rescanning usually fixes it. When it does not, and the device is online,
-the plugin falls back to the cloud path automatically.
+in the phone app and rescanning usually fixes it. Until then, a device the plugin hears on your
+network stays on the local path and its key shows no answer: nothing moves it to the cloud on
+its own yet. One that is on the cloud path when the plugin first hears it stays there, and the
+log says once that it refuses the saved key.
 
 **Devices that announce an unreachable address.** A device can broadcast an IP that does not
 answer ARP or ping — the packet never leaves the machine. This is a network topology problem
 (often a mesh node bridging broadcast but not unicast), not something the plugin can work
-around. Such devices are unusable locally and, if online, are driven through the cloud.
+around. Such devices are unusable locally. A rescan still puts them on the local path, where
+the key shows no answer. One that is on the cloud path when it starts announcing stays there,
+and the log says it does not answer at that address.
 
 **Devices that declare no local support.** Locks and some infrared bridges report
 `supportsLocal: false`. The vendor does not allow local control on them, by design. Nothing to

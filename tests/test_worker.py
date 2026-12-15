@@ -124,7 +124,7 @@ def hub_with(folder, *records):
 
 
 def test_a_device_seen_on_the_network_moves_there_when_its_key_works(tmp_path, monkeypatch):
-    monkeypatch.setattr(tuacasa, "answers_locally", lambda record, seen: True)
+    monkeypatch.setattr(tuacasa, "local_error", lambda record, seen: "")
     hub = hub_with(tmp_path, record("cloudlamp", False), record("hiddenlamp", False, online=False))
     assert [load["id"] for load in hub.loads()] == ["cloudlamp"]
 
@@ -138,14 +138,18 @@ def test_a_device_seen_on_the_network_moves_there_when_its_key_works(tmp_path, m
         "cloudlamp": "192.0.2.5", "hiddenlamp": "192.0.2.6"}
 
 
-def test_a_device_that_refuses_its_key_stays_on_the_cloud_and_is_reported_once(
+def test_a_device_that_fails_the_probe_stays_on_the_cloud_and_is_reported_once(
         tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(tuacasa, "answers_locally", lambda record, seen: False)
-    hub = hub_with(tmp_path, record("lamp", False))
+    errors = {"keyless": "914", "faraway": "901"}
+    monkeypatch.setattr(tuacasa, "local_error", lambda record, seen: errors[record["id"]])
+    hub = hub_with(tmp_path, record("keyless", False), record("faraway", False))
     for _ in range(2):
-        hub.absorb_scan({"lamp": {"ip": "192.0.2.5", "version": "3.4"}})
-    assert hub.records["lamp"]["via"] == "cloud"
-    assert capsys.readouterr().err.count("refuses the saved key") == 1
+        hub.absorb_scan({"keyless": {"ip": "192.0.2.5", "version": "3.4"},
+                         "faraway": {"ip": "192.0.2.6", "version": "3.4"}})
+    assert hub.records["keyless"]["via"] == hub.records["faraway"]["via"] == "cloud"
+    report = capsys.readouterr().err
+    assert report.count("[keyless] on your network but refuses the saved key") == 1
+    assert report.count("[faraway] announces 192.0.2.6 but does not answer there (901)") == 1
     assert not (tmp_path / "devices.json").exists()
 
 
@@ -153,7 +157,7 @@ def test_a_device_on_a_new_address_is_reconnected_without_probing(tmp_path, monk
     def probe(record, seen):
         raise AssertionError("a device already on the network is not probed")
 
-    monkeypatch.setattr(tuacasa, "answers_locally", probe)
+    monkeypatch.setattr(tuacasa, "local_error", probe)
     lamp = record("lamp", True, ip="192.0.2.5")
     hub = hub_with(tmp_path, lamp)
     current = hub.lan["lamp"] = tuacasa.LanDevice(lamp, hub.publish)
@@ -192,10 +196,10 @@ class FakeLink:
 def test_the_key_probe_needs_a_real_answer_and_hangs_up(monkeypatch):
     monkeypatch.setattr(tuacasa.tinytuya, "Device", FakeLink)
     seen = {"ip": "192.0.2.5", "version": "3.4"}
-    assert tuacasa.answers_locally(record("lamp", False), seen) is True
+    assert tuacasa.local_error(record("lamp", False), seen) == ""
     assert FakeLink.last.closed.is_set()
     monkeypatch.setattr(FakeLink, "status_answer", {"Error": "Check device key", "Err": "914"})
-    assert tuacasa.answers_locally(record("lamp", False), seen) is False
+    assert tuacasa.local_error(record("lamp", False), seen) == "914"
     assert FakeLink.last.closed.is_set()
 
 
