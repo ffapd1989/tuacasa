@@ -11,7 +11,9 @@ Platform traps: [LIMITS.md](LIMITS.md).
 
 ## Verify
 
-There is no automated test suite. Before a commit, from `streamdeck-plugin/`:
+The worker has tests: `python -m pytest tests` from the repository root (`pip install pytest`).
+They run on fakes and never touch the network or the session. Before a commit, run them,
+then from `streamdeck-plugin/`:
 
 | Change | Check |
 |---|---|

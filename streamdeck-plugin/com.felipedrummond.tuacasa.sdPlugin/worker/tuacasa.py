@@ -51,6 +51,7 @@ import socket
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
@@ -81,6 +82,7 @@ SOCKET_SECONDS = 8
 LISTEN_SECONDS = 0.4
 OUTAGE_AFTER_FAILURES = 2
 DISCOVERY_RETRIES = 18
+DETAIL_WORKERS = 8
 PAIRING_ATTEMPTS = 150
 CHANNEL_RE = re.compile(r"switch_\d+")
 POSITION_CODE = "percent_control"
@@ -161,6 +163,24 @@ def scan_lan(retries: int = DISCOVERY_RETRIES) -> dict:
         if data.get("gwId"):
             by_id[data["gwId"]] = {"ip": data.get("ip"), "version": str(data.get("version"))}
     return by_id
+
+
+def scan_lan_in_background():
+    pool = ThreadPoolExecutor(1)
+    scan = pool.submit(scan_lan)
+    pool.shutdown(wait=False)
+    return scan
+
+
+def serialize_token_refresh(api) -> None:
+    lock = threading.RLock()
+    refresh = api.refresh_access_token_if_need
+
+    def refresh_one_at_a_time() -> None:
+        with lock:
+            refresh()
+
+    api.refresh_access_token_if_need = refresh_one_at_a_time
 
 
 class LanDevice(threading.Thread):
@@ -375,7 +395,8 @@ class Cloud:
 
         self.session = Manager(CLIENT_ID, saved["userCode"], saved["terminalId"],
                                saved["endpoint"], saved["token"], TokenKeeper())
-        self.session.update_device_cache()
+        serialize_token_refresh(self.session.customer_api)
+        self.load_devices()
 
         bridge = self
 
@@ -391,6 +412,30 @@ class Cloud:
 
         self.session.add_device_listener(Listener())
         self.session.refresh_mq()
+
+    def load_devices(self) -> None:
+        from tuya_sharing import CustomerDevice
+
+        repository = self.session.device_repository
+        homes = self.session.home_repository.query_homes()
+        devices = []
+        for home in homes:
+            answer = repository.api.get("/v1.0/m/life/ha/home/devices", {"homeId": home.id})
+            for item in answer["result"] if answer.get("success") else []:
+                device = CustomerDevice(**item)
+                device.status = {entry["code"]: entry["value"] for entry in device.status
+                                 if "code" in entry and "value" in entry}
+                devices.append(device)
+
+        def fill_in(device) -> None:
+            repository.update_device_specification(device)
+            repository.update_device_strategy_info(device)
+            repository.update_device_report_type(device)
+
+        with ThreadPoolExecutor(DETAIL_WORKERS) as pool:
+            list(pool.map(fill_in, devices))
+        self.session.user_homes = homes
+        self.session.device_map = {device.id: device for device in devices}
 
     def state_of(self, identifier: str) -> tuple:
         device = self.session.device_map.get(identifier)
@@ -469,10 +514,10 @@ def pair(user_code: str, tokens_file: Path) -> dict:
     raise TimeoutError("the QR code expired without approval")
 
 
-def build_inventory(cloud: Cloud) -> list:
+def build_inventory(cloud: Cloud, lan_scan) -> list:
     """Cross the cloud (names, keys, capabilities) with the LAN (IP, version)."""
     emit(evt="progress", step="scanning", detail="listening for devices on your network")
-    on_lan = scan_lan()
+    on_lan = lan_scan.result()
     inventory = []
     for device in cloud.session.device_map.values():
         seen = on_lan.get(device.id, {})
@@ -522,14 +567,11 @@ class Hub:
             data = json.loads(self.devices_file.read_text(encoding="utf-8"))
             self.records = {record["id"]: record for record in data["devices"]}
         self.names = self._read_names()
-        # The cloud session takes 15-40s to come up (device cache + MQTT). The
-        # inventory is already on disk, so waiting for it would leave every key
-        # showing "starting" for the better part of a minute. Connect in the
-        # background and re-announce when it lands.
         if self.tokens_file.exists():
             threading.Thread(target=self._connect_cloud, daemon=True).start()
 
     def _connect_cloud(self) -> None:
+        started = time.monotonic()
         try:
             cloud = Cloud(self.tokens_file, self.publish)
             scenes = cloud.scenes()
@@ -542,7 +584,8 @@ class Hub:
                 self.announce()
             return
         self.cloud, self.cloud_scenes = cloud, scenes
-        log(f"cloud connected (MQTT live), {len(scenes)} scenes")
+        log(f"cloud connected (MQTT live) in {time.monotonic() - started:.0f}s, "
+            f"{len(scenes)} scenes")
         self.announce()
 
     def _read_names(self) -> dict:
@@ -627,10 +670,11 @@ class Hub:
             try:
                 info = pair(user_code.strip(), self.tokens_file)
                 emit(evt="progress", step="reading", detail="fetching your devices")
+                lan_scan = scan_lan_in_background()
                 self.cloud = Cloud(self.tokens_file, self.publish)
                 self.session_expired = False
                 self.cloud_scenes = self.cloud.scenes()
-                inventory = build_inventory(self.cloud)
+                inventory = build_inventory(self.cloud, lan_scan)
                 self._save_json(self.devices_file,
                                 {"generatedAt": datetime.now().isoformat(timespec="seconds"),
                                  "devices": inventory})
@@ -674,13 +718,17 @@ class Hub:
         if not self.cloud:
             raise RuntimeError("not paired yet")
         emit(evt="progress", step="scanning", detail="rescanning your network")
-        self.cloud.session.update_device_cache()
-        inventory = build_inventory(self.cloud)
+        started = time.monotonic()
+        lan_scan = scan_lan_in_background()
+        self.cloud.load_devices()
+        inventory = build_inventory(self.cloud, lan_scan)
         self._save_json(self.devices_file,
                         {"generatedAt": datetime.now().isoformat(timespec="seconds"),
                          "devices": inventory})
         self.records = {record["id"]: record for record in inventory}
         self._write_name_template()
+        log(f"rescan done in {time.monotonic() - started:.0f}s: {len(inventory)} devices, "
+            f"{sum(record['onLan'] for record in inventory)} on your network")
         self.announce()
 
     # ---------- scenes and panic ----------

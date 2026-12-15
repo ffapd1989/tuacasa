@@ -19,6 +19,7 @@ streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/python/
 streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/THIRD-PARTY-NOTICES.txt
 dist/
 __pycache__/
+.pytest_cache/
 
 # Contact sheets: `npm run keys` regenerates all three.
 docs/keys-*.html

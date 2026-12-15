@@ -46,6 +46,7 @@ Duas coisas que ajudam antes de mexer no plugin:
 ```powershell
 python tools/probe.py list          # inventário e alcance, sem o plugin
 npm run keys                        # desenha todos os estados em docs/keys-<idioma>.html
+python -m pytest tests              # os testes do worker, com dublês (pip install pytest)
 ```
 
 O `probe.py` deliberadamente nunca toca na sessão da nuvem — dois processos segurando a

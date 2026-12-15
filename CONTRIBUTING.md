@@ -46,6 +46,7 @@ Two things that help before you touch the plugin:
 ```powershell
 python tools/probe.py list          # inventory and reachability, without the plugin
 npm run keys                        # renders every key state to docs/keys-<locale>.html
+python -m pytest tests              # the worker's tests, on fakes (pip install pytest)
 ```
 
 `probe.py` deliberately never touches the cloud session — two processes holding the same
