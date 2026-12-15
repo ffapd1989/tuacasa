@@ -73,6 +73,11 @@ tabela erra para mais de propósito: quebrar cedo é feiúra, passar da tecla é
 funcionando porque passa pela nuvem, mas outro controlador local (o Home Assistant, por exemplo)
 vai brigar pelo mesmo canal.
 
+**Um só ouvinte de anúncios por PC.** O Windows não compartilha as portas UDP 6666, 6667 e
+7000. O plugin escuta nelas por 18 segundos a cada cinco minutos, então outra ferramenta
+Tuya local no mesmo PC, ou o `tools/probe.py` com o plugin rodando, reveza com ele: quem
+chega depois não consegue escutar até o outro soltar.
+
 **Chave local vencida parece IP errado, que parece versão de protocolo errada** — os três dão
 timeout. Use o código do erro para separar: `914` quer dizer que o handshake TCP funcionou e a
 *chave* foi rejeitada; `901` e `905` são falha de rede.

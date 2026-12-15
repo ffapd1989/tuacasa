@@ -79,7 +79,7 @@ configurabilidade que ninguém pediu.
 **Sem comentário explicando o que o código faz.** A exceção é o comentário que governa um
 comportamento invisível, que quem editar aquela linha não teria como descobrir de outro
 jeito — a armadilha do `colorama` em
-[`worker/tuacasa.py:58`](streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L58)
+[`worker/tuacasa.py:59`](streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L59)
 é o modelo.
 
 ## Duas armadilhas que vale conhecer antes de perder uma noite nelas

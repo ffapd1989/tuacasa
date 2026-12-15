@@ -79,7 +79,7 @@ asked for.
 **No comments explaining what the code does.** The exception is a comment that governs
 invisible behaviour, where whoever edits that line would otherwise never learn it — the
 `colorama` trap at
-[`worker/tuacasa.py:58`](streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L58)
+[`worker/tuacasa.py:59`](streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L59)
 is the model.
 
 ## Two traps worth knowing before you spend an evening on them

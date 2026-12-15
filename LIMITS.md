@@ -72,6 +72,11 @@ purpose: breaking a line early is a blemish, running off the key is a lost word.
 because it goes through the cloud, but another local controller (Home Assistant, for instance)
 will fight for the same channel.
 
+**One listener for device broadcasts per PC.** Windows does not share UDP 6666, 6667 and
+7000. The plugin listens on them for 18 seconds every five minutes, so another local Tuya
+tool on the same PC, or `tools/probe.py` while the plugin runs, takes turns with it: whichever
+comes second fails to listen until the other lets go.
+
 **A stale local key looks exactly like a wrong IP, which looks exactly like a wrong protocol
 version** — all three produce a timeout. Use the error code to tell them apart: `914` means the
 TCP handshake succeeded and the *key* was rejected; `901` and `905` are network failures.

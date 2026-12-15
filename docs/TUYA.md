@@ -62,11 +62,17 @@ With the keys in hand, the worker stops needing the internet for commands.
 
 Devices announce themselves on the network by UDP broadcast, and that announcement carries
 the address and the protocol version the device speaks
-([`worker/tuacasa.py:158`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L158)).
+([`worker/tuacasa.py:163`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L163)).
 The worker crosses that with the account's inventory
-([`worker/tuacasa.py:474`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L474)):
+([`worker/tuacasa.py:548`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L548)):
 the network says *where*, the account says *what* and *with which key*. Commands then go
 straight over TCP 6668, AES-encrypted, on a connection held open per device.
+
+The worker keeps listening after that, for 18 seconds right after it starts and then every
+five minutes. A device that turns up later, switched off during pairing or moved to a new
+address by the router, goes local on its own once it accepts the key saved for it
+([`worker/tuacasa.py:794`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L794)).
+A device that refuses that key stays on the cloud, and the log says so once.
 
 Two vocabularies meet here, and the difference is worth knowing:
 
@@ -77,7 +83,7 @@ Two vocabularies meet here, and the difference is worth knowing:
 
 Tua Casa speaks status codes everywhere and converts to data points only at the wire,
 using the `local_strategy` map the API itself hands over — never a guess
-([`worker/tuacasa.py:10`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L10)).
+([`worker/tuacasa.py:14`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L14)).
 Guessing that mapping is the single most common way a Tuya tool ends up turning on the
 wrong thing.
 

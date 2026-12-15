@@ -1,3 +1,4 @@
+import json
 import sys
 import threading
 import time
@@ -98,11 +99,137 @@ def test_rescan_listens_to_the_network_while_the_cloud_loads(tmp_path, monkeypat
     monkeypatch.setattr(tuacasa, "scan_lan", scan_lan)
     hub = tuacasa.Hub(tmp_path)
     hub.cloud = SlowCloud()
+    stale = hub.lan["device00"] = tuacasa.LanDevice(record("device00", True, ip="192.0.2.1"),
+                                                    hub.publish)
     started = time.monotonic()
     hub.rediscover()
     assert time.monotonic() - started < 0.5
     assert hub.records["device00"]["onLan"] is True
     assert hub.records["device00"]["ip"] == "192.0.2.10"
+    assert stale.stopping.is_set() and "device00" not in hub.lan
+
+
+def record(identifier, on_lan, ip=None, online=True):
+    return {"id": identifier, "name": identifier, "ip": ip, "version": "3.4" if on_lan else None,
+            "localKey": "key", "category": "cz", "product": "", "online": online,
+            "isSubDevice": False, "supportsLocal": True, "onLan": on_lan,
+            "via": "lan" if on_lan else "cloud", "functions": ["switch_1"],
+            "dpMap": {"1": "switch_1"}, "status": {}}
+
+
+def hub_with(folder, *records):
+    hub = tuacasa.Hub(folder)
+    hub.records = {item["id"]: item for item in records}
+    return hub
+
+
+def test_a_device_seen_on_the_network_moves_there_when_its_key_works(tmp_path, monkeypatch):
+    monkeypatch.setattr(tuacasa, "answers_locally", lambda record, seen: True)
+    hub = hub_with(tmp_path, record("cloudlamp", False), record("hiddenlamp", False, online=False))
+    assert [load["id"] for load in hub.loads()] == ["cloudlamp"]
+
+    hub.absorb_scan({"cloudlamp": {"ip": "192.0.2.5", "version": "3.4"},
+                     "hiddenlamp": {"ip": "192.0.2.6", "version": "3.3"}})
+
+    assert {load["id"]: load["via"] for load in hub.loads()} == {"cloudlamp": "lan",
+                                                               "hiddenlamp": "lan"}
+    saved = json.loads((tmp_path / "devices.json").read_text(encoding="utf-8"))["devices"]
+    assert {item["id"]: item["ip"] for item in saved if item["onLan"]} == {
+        "cloudlamp": "192.0.2.5", "hiddenlamp": "192.0.2.6"}
+
+
+def test_a_device_that_refuses_its_key_stays_on_the_cloud_and_is_reported_once(
+        tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(tuacasa, "answers_locally", lambda record, seen: False)
+    hub = hub_with(tmp_path, record("lamp", False))
+    for _ in range(2):
+        hub.absorb_scan({"lamp": {"ip": "192.0.2.5", "version": "3.4"}})
+    assert hub.records["lamp"]["via"] == "cloud"
+    assert capsys.readouterr().err.count("refuses the saved key") == 1
+    assert not (tmp_path / "devices.json").exists()
+
+
+def test_a_device_on_a_new_address_is_reconnected_without_probing(tmp_path, monkeypatch):
+    def probe(record, seen):
+        raise AssertionError("a device already on the network is not probed")
+
+    monkeypatch.setattr(tuacasa, "answers_locally", probe)
+    lamp = record("lamp", True, ip="192.0.2.5")
+    hub = hub_with(tmp_path, lamp)
+    current = hub.lan["lamp"] = tuacasa.LanDevice(lamp, hub.publish)
+    hub.absorb_scan({"lamp": {"ip": "192.0.2.5", "version": "3.4"}})
+    assert hub.lan["lamp"] is current and not current.stopping.is_set()
+
+    hub.absorb_scan({"lamp": {"ip": "192.0.2.9", "version": "3.4"}})
+    assert current.stopping.is_set() and "lamp" not in hub.lan
+    assert hub.records["lamp"]["ip"] == "192.0.2.9"
+
+
+class FakeLink:
+    status_answer = {"dps": {"1": True}}
+
+    def __init__(self, *args, **kwargs):
+        self.socket = None
+        self.closed = threading.Event()
+        FakeLink.last = self
+
+    def set_socketTimeout(self, seconds):
+        pass
+
+    def set_socketPersistent(self, persistent):
+        pass
+
+    def status(self):
+        return self.status_answer
+
+    def heartbeat(self, nowait=False):
+        pass
+
+    def close(self):
+        self.closed.set()
+
+
+def test_the_key_probe_needs_a_real_answer_and_hangs_up(monkeypatch):
+    monkeypatch.setattr(tuacasa.tinytuya, "Device", FakeLink)
+    seen = {"ip": "192.0.2.5", "version": "3.4"}
+    assert tuacasa.answers_locally(record("lamp", False), seen) is True
+    assert FakeLink.last.closed.is_set()
+    monkeypatch.setattr(FakeLink, "status_answer", {"Error": "Check device key", "Err": "914"})
+    assert tuacasa.answers_locally(record("lamp", False), seen) is False
+    assert FakeLink.last.closed.is_set()
+
+
+def test_a_stopped_device_thread_ends_and_hangs_up(monkeypatch):
+    monkeypatch.setattr(tuacasa.tinytuya, "Device", FakeLink)
+    published = threading.Event()
+    device = tuacasa.LanDevice(record("lamp", True, ip="192.0.2.5"),
+                               lambda *args: published.set())
+    device.start()
+    assert published.wait(2)
+    device.stop()
+    device.join(2)
+    assert not device.is_alive()
+    assert FakeLink.last.closed.is_set()
+
+
+def test_network_scans_take_turns(monkeypatch):
+    running, overlaps = [], []
+
+    def device_scan(*args, **kwargs):
+        if running:
+            overlaps.append(True)
+        running.append(True)
+        time.sleep(0.1)
+        running.pop()
+        return {}
+
+    monkeypatch.setattr(tuacasa.tinytuya, "deviceScan", device_scan)
+    threads = [threading.Thread(target=tuacasa.scan_lan) for _ in range(3)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert overlaps == []
 
 
 def test_parallel_requests_wait_for_a_single_token_refresh():

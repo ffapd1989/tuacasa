@@ -83,12 +83,14 @@ LISTEN_SECONDS = 0.4
 OUTAGE_AFTER_FAILURES = 2
 DISCOVERY_RETRIES = 18
 DETAIL_WORKERS = 8
+WATCH_EVERY_SECONDS = 300
 PAIRING_ATTEMPTS = 150
 CHANNEL_RE = re.compile(r"switch_\d+")
 POSITION_CODE = "percent_control"
 CONTROL_CODE = "control"
 
 output_lock = threading.Lock()
+lan_ports_lock = threading.Lock()
 
 
 def emit(**fields) -> None:
@@ -157,7 +159,8 @@ def dp_map(device) -> dict:
 
 def scan_lan(retries: int = DISCOVERY_RETRIES) -> dict:
     """Listen to Tuya UDP broadcasts: gives IP and protocol version per id."""
-    found = tinytuya.deviceScan(False, retries, color=False, poll=False)
+    with lan_ports_lock:
+        found = tinytuya.deviceScan(False, retries, color=False, poll=False)
     by_id = {}
     for data in found.values():
         if data.get("gwId"):
@@ -170,6 +173,22 @@ def scan_lan_in_background():
     scan = pool.submit(scan_lan)
     pool.shutdown(wait=False)
     return scan
+
+
+def answers_locally(record: dict, seen: dict) -> bool:
+    try:
+        link = tinytuya.Device(record["id"], seen["ip"], record["localKey"],
+                               version=float(seen["version"]))
+    except Exception:
+        return False
+    try:
+        link.set_socketTimeout(SOCKET_SECONDS)
+        answer = link.status()
+    except Exception:
+        answer = None
+    finally:
+        link.close()
+    return isinstance(answer, dict) and "dps" in answer
 
 
 def serialize_token_refresh(api) -> None:
@@ -188,7 +207,7 @@ class LanDevice(threading.Thread):
 
     def __init__(self, record: dict, publish) -> None:
         super().__init__(daemon=True, name=record["name"])
-        self.record = record
+        self.record = dict(record)
         self.identifier = record["id"]
         self.publish = publish
         self.link = None
@@ -207,6 +226,13 @@ class LanDevice(threading.Thread):
 
     def request(self, task: dict) -> None:
         self.requests.put(task)
+        self._wake()
+
+    def stop(self) -> None:
+        self.stopping.set()
+        self._wake()
+
+    def _wake(self) -> None:
         try:
             self.wake_writer.send(b"1")
         except OSError:
@@ -361,6 +387,11 @@ class LanDevice(threading.Thread):
                 delay = min(RECONNECT_SECONDS * (2 ** min(self.failures - 1, 5)),
                             MAX_RECONNECT_SECONDS)
                 self.stopping.wait(delay)
+        if self.link:
+            try:
+                self.link.close()
+            except Exception:
+                pass
 
 
 class Cloud:
@@ -558,6 +589,8 @@ class Hub:
         self.names = {}
         self.pairing = None
         self.session_expired = False
+        self.refused = set()
+        self.inventory_lock = threading.RLock()
         self._load()
 
     # ---------- loading ----------
@@ -675,10 +708,7 @@ class Hub:
                 self.session_expired = False
                 self.cloud_scenes = self.cloud.scenes()
                 inventory = build_inventory(self.cloud, lan_scan)
-                self._save_json(self.devices_file,
-                                {"generatedAt": datetime.now().isoformat(timespec="seconds"),
-                                 "devices": inventory})
-                self.records = {record["id"]: record for record in inventory}
+                self._replace_inventory(inventory)
                 self._write_name_template()
                 emit(evt="paired", ok=True, user=info.get("username", ""))
                 self.announce()
@@ -722,13 +752,71 @@ class Hub:
         lan_scan = scan_lan_in_background()
         self.cloud.load_devices()
         inventory = build_inventory(self.cloud, lan_scan)
-        self._save_json(self.devices_file,
-                        {"generatedAt": datetime.now().isoformat(timespec="seconds"),
-                         "devices": inventory})
-        self.records = {record["id"]: record for record in inventory}
+        self._replace_inventory(inventory)
         self._write_name_template()
         log(f"rescan done in {time.monotonic() - started:.0f}s: {len(inventory)} devices, "
             f"{sum(record['onLan'] for record in inventory)} on your network")
+        self.announce()
+
+    def _replace_inventory(self, inventory: list) -> None:
+        with self.inventory_lock:
+            self.records = {record["id"]: record for record in inventory}
+            self._save_inventory()
+            self._refresh_lan()
+
+    def _save_inventory(self) -> None:
+        self._save_json(self.devices_file,
+                        {"generatedAt": datetime.now().isoformat(timespec="seconds"),
+                         "devices": list(self.records.values())})
+
+    def _refresh_lan(self) -> None:
+        for identifier, device in list(self.lan.items()):
+            record = self.records.get(identifier)
+            if record and record["onLan"] and all(
+                    record.get(field) == device.record.get(field)
+                    for field in ("ip", "version", "localKey", "dpMap")):
+                continue
+            device.stop()
+            del self.lan[identifier]
+
+    def watch_network(self) -> None:
+        def watch() -> None:
+            while True:
+                if self.records:
+                    try:
+                        self.absorb_scan(scan_lan())
+                    except Exception as error:
+                        log(f"network watch: {type(error).__name__}: {error}")
+                time.sleep(WATCH_EVERY_SECONDS)
+
+        threading.Thread(target=watch, daemon=True).start()
+
+    def absorb_scan(self, on_lan: dict) -> None:
+        changes = []
+        for identifier, seen in on_lan.items():
+            record = self.records.get(identifier)
+            if (not record or record["isSubDevice"] or not record["supportsLocal"]
+                    or not record["dpMap"]):
+                continue
+            if record["onLan"]:
+                if (record["ip"], record["version"]) != (seen["ip"], seen["version"]):
+                    changes.append((identifier, seen, f"moved to {seen['ip']}, reconnecting"))
+            elif answers_locally(record, seen):
+                changes.append((identifier, seen, f"now through your network ({seen['ip']})"))
+            elif identifier not in self.refused:
+                self.refused.add(identifier)
+                log(f"[{record['name']}] on your network but refuses the saved key: "
+                    "re-pair it in the app, then rescan")
+        if not changes:
+            return
+        with self.inventory_lock:
+            for identifier, seen, news in changes:
+                record = self.records.get(identifier)
+                if record:
+                    record.update(ip=seen["ip"], version=seen["version"], onLan=True, via="lan")
+                    log(f"[{record['name']}] {news}")
+            self._save_inventory()
+            self._refresh_lan()
         self.announce()
 
     # ---------- scenes and panic ----------
@@ -792,25 +880,27 @@ class Hub:
     # ---------- dispatch ----------
 
     def subscribe(self, targets=None) -> None:
-        for identifier in (targets or list(self.records)):
-            record = self.records.get(identifier)
-            if not record:
-                continue
-            if record["onLan"]:
-                if identifier not in self.lan:
-                    device = LanDevice(record, self.publish)
-                    self.lan[identifier] = device
-                    device.start()
-            elif self.cloud:
-                self.cloud.announce(identifier)
+        with self.inventory_lock:
+            for identifier in (targets or list(self.records)):
+                record = self.records.get(identifier)
+                if not record:
+                    continue
+                if record["onLan"]:
+                    if identifier not in self.lan:
+                        device = LanDevice(record, self.publish)
+                        self.lan[identifier] = device
+                        device.start()
+                elif self.cloud:
+                    self.cloud.announce(identifier)
 
     def dispatch(self, identifier: str, task: dict) -> None:
-        record = self.records.get(identifier)
-        if not record:
-            raise KeyError(f"unknown device: {identifier}")
-        if record["onLan"]:
-            self.subscribe([identifier])
-            return self.lan[identifier].request(task)
+        with self.inventory_lock:
+            record = self.records.get(identifier)
+            if not record:
+                raise KeyError(f"unknown device: {identifier}")
+            if record["onLan"]:
+                self.subscribe([identifier])
+                return self.lan[identifier].request(task)
         if not self.cloud:
             raise RuntimeError(f"{record['name']} needs the cloud, which is unavailable")
         self.cloud.run_task(identifier, task)
@@ -846,6 +936,7 @@ def main() -> None:
     log(f"worker up: {len(loads)} loads ({by_lan} LAN, {len(loads) - by_lan} cloud); "
         f"state in {folder}")
     hub.announce()
+    hub.watch_network()
 
     for line in sys.stdin:
         line = line.strip()
