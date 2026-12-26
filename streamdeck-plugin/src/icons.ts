@@ -29,7 +29,7 @@ export function isTint(colour: string | undefined): boolean {
 
 export type IconName =
   | "bulb" | "lamp" | "spot" | "socket" | "switch" | "fan" | "blind" | "picture"
-  | "star" | "sleep" | "work" | "worklate" | "night" | "power";
+  | "star" | "sleep" | "work" | "worklate" | "night" | "power" | "sensor";
 
 export const ICON_NAMES: IconName[] = [
   "bulb", "lamp", "spot", "socket", "switch", "fan", "blind", "picture",
@@ -58,6 +58,36 @@ const LAMP_BODY =
   "15.98283,0,0,0-14.70654,9.69727l-41.14258,96A15.99943,15.99943,0,0,0,28.13232,160H120v48H96a8," +
   "8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V160h56v32a8,8,0,0,0,16,0V160h19.86768a15.99943,15.99943,0,0," +
   "0,14.70605-22.30273ZM28.13232,144,69.273,48H186.7251l41.14258,96Z";
+
+const THERMOMETER = (tone: string): string =>
+  `<path d="M-5 -10a5 5 0 0 1 10 0V1a8 8 0 1 1-10 0z" fill="none" stroke="${tone}"` +
+  ` stroke-width="2.6"/><circle cx="0" cy="7.5" r="4.4" fill="${tone}"/>` +
+  `<rect x="-1.5" y="-7" width="3" height="13" rx="1.5" fill="${tone}"/>`;
+
+const QUANTITY_MARKS: Record<string, (tone: string) => string> = {
+  temperature: THERMOMETER,
+  setpoint: (tone) =>
+    `<circle cx="0" cy="0" r="10.5" fill="none" stroke="${tone}" stroke-width="2.8"/>` +
+    `<circle cx="0" cy="0" r="4.2" fill="${tone}"/>`,
+  humidity: (tone) =>
+    `<path d="M0 -15C5 -7 9.5 -2 9.5 4.5a9.5 9.5 0 0 1-19 0C-9.5 -2-5 -7 0 -15z" fill="${tone}"/>`,
+  battery: (tone) =>
+    `<rect x="-7.5" y="-11" width="15" height="25" rx="2.6" fill="none" stroke="${tone}"` +
+    ` stroke-width="2.6"/><rect x="-3.5" y="-15" width="7" height="3" rx="1" fill="${tone}"/>` +
+    `<rect x="-4" y="-1" width="8" height="11.5" rx="1" fill="${tone}"/>`,
+  electricity: (tone) => `<path d="M2.5 -15-9 3h7.5l-2.5 12L9 -4H1z" fill="${tone}"/>`,
+  other: (tone) =>
+    `<path d="M-9.5 8a12 12 0 1 1 19 0" fill="none" stroke="${tone}" stroke-width="2.8"` +
+    ` stroke-linecap="round"/><path d="M0 3 5 -6" fill="none" stroke="${tone}"` +
+    ` stroke-width="2.6" stroke-linecap="round"/><circle cx="0" cy="3" r="2.6" fill="${tone}"/>`,
+};
+for (const quantity of ["power", "voltage", "current", "energy"]) {
+  QUANTITY_MARKS[quantity] = QUANTITY_MARKS.electricity;
+}
+
+export function quantityMark(quantity: string, tone: string): string {
+  return (QUANTITY_MARKS[quantity] ?? QUANTITY_MARKS.other)(tone);
+}
 
 const ART: Record<IconName, (tone: string, lit: boolean) => string> = {
   bulb: (tone, lit) =>
@@ -154,6 +184,8 @@ const ART: Record<IconName, (tone: string, lit: boolean) => string> = {
     `<path d="M26 18a13 13 0 1 0 20 0" fill="none" stroke="${tone}" stroke-width="3.4"` +
     ` stroke-linecap="round"/><rect x="34.3" y="9" width="3.4" height="15" rx="1.7"` +
     ` fill="${tone}"/>`,
+
+  sensor: (tone) => `<g transform="translate(36,28) scale(1.25)">${THERMOMETER(tone)}</g>`,
 };
 
 export function iconArt(name: string, tone: string, lit = false): string {

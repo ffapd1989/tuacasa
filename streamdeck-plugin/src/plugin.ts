@@ -32,8 +32,8 @@ import { fileURLToPath } from "node:url";
 import { createInterface } from "node:readline";
 import { asLocale, keyText, type KeyText, type Locale } from "./i18n.ts";
 import {
-  alertKey, allOffKey, blindKey, deviceKey, iconGallery, isTint, noticeKey, sceneKey, wakingKey,
-  FONTS, PLAIN_LABEL, TINTS, type KeyLook,
+  alertKey, allOffKey, blindKey, deviceKey, iconGallery, isTint, noticeKey, readingText, sceneKey,
+  sensorKey, wakingKey, FONTS, PLAIN_LABEL, TINTS, type KeyLook, type SensorLine,
 } from "./keys.ts";
 
 const PLUGIN_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -52,6 +52,16 @@ type Load = {
   version: string;
   via: "lan" | "cloud";
   kind: "onoff" | "position";
+};
+
+type Reading = {
+  id: string;
+  device: string;
+  via: "lan" | "cloud";
+  code: string;
+  unit: string;
+  decimals: number;
+  quantity: string;
 };
 
 type CloudScene = { id: string; home: string; name: string; homeName: string };
@@ -78,6 +88,7 @@ class Worker {
   private child: ChildProcessWithoutNullStreams | null = null;
   private respawnTimer: NodeJS.Timeout | null = null;
   readonly loads: Load[] = [];
+  readonly readings: Reading[] = [];
   readonly scenes: CloudScene[] = [];
   readonly localScenes: string[] = [];
   readonly states = new Map<string, DeviceState>();
@@ -105,7 +116,8 @@ class Worker {
 
   nameOf(target: unknown): string {
     const identifier = String(target ?? "");
-    return this.loads.find((load) => load.id === identifier)?.name || identifier;
+    return this.loads.find((load) => load.id === identifier)?.name
+      || this.readings.find((reading) => reading.id === identifier)?.device || identifier;
   }
 
   onChange(listener: () => void): () => void {
@@ -171,6 +183,8 @@ class Worker {
       case "ready":
         this.loads.length = 0;
         this.loads.push(...((event.loads ?? []) as Load[]));
+        this.readings.length = 0;
+        this.readings.push(...((event.readings ?? []) as Reading[]));
         this.scenes.length = 0;
         this.scenes.push(...((event.scenes ?? []) as CloudScene[]));
         this.localScenes.length = 0;
@@ -194,7 +208,8 @@ class Worker {
             .map((code) => `${code}=${readable(values[code])}`).join(" ");
           this.note(`${who}: read ${first || "(nothing)"}`);
         } else {
-          const moved = worth.filter((code) => before.values[code] !== values[code]);
+          const moved = worth.filter((code) => before.values[code] !== values[code]
+            && !this.driftsByItself(event.target, code));
           if (moved.length) {
             this.note(`${who}: ${moved.slice(0, 4)
               .map((code) => `${code}=${readable(values[code])}`).join(" ")}`);
@@ -240,6 +255,15 @@ class Worker {
 
   stateOf(target: string | undefined): DeviceState | undefined {
     return target ? this.states.get(target) : undefined;
+  }
+
+  readingOf(target: string | undefined, code: string | undefined): Reading | undefined {
+    return this.readings.find((reading) => reading.id === target && reading.code === code);
+  }
+
+  private driftsByItself(target: string, code: string): boolean {
+    const quantity = this.readingOf(target, code)?.quantity;
+    return quantity !== undefined && quantity !== "setpoint";
   }
 
   loadOf(target: string | undefined, code: string | undefined): Load | undefined {
@@ -299,7 +323,21 @@ type BlindSettings = LoadSettings & {
   showLevel?: boolean;
 };
 type SceneSettings = Labelled & { scene?: string; home?: string; localName?: string };
+type SensorSettings = Labelled & {
+  target?: string;
+  code?: string;
+  mark?: SensorLine["mark"];
+  markText?: string;
+  target2?: string;
+  code2?: string;
+  mark2?: SensorLine["mark"];
+  markText2?: string;
+};
 type AllOffSettings = Labelled;
+
+function targetsOf(settings: { target?: string; target2?: string }): string[] {
+  return [...new Set([settings.target, settings.target2])].filter((target) => !!target) as string[];
+}
 
 /** Nothing typed by hand reaches the SVG: the family, the colour and the size
  *  are all checked against what this plugin actually ships. */
@@ -332,6 +370,7 @@ function catalogForInspector(): any {
     paired: worker.paired,
     sessionExpired: worker.sessionExpired,
     loads: worker.loads,
+    readings: worker.readings,
     scenes: worker.scenes,
     localScenes: worker.localScenes,
     fonts: FONTS,
@@ -368,7 +407,7 @@ abstract class TuaCasaKey<T extends Labelled> extends SingletonAction<T> {
   private alertFor(failed: Failure): void {
     for (const { action, settings } of this.known.values()) {
       const mine = settings as Failure;
-      if ((failed.target && mine.target === failed.target) ||
+      if ((failed.target && targetsOf(mine).includes(failed.target)) ||
           (failed.scene && mine.scene === failed.scene)) void action.showAlert();
     }
   }
@@ -386,8 +425,7 @@ abstract class TuaCasaKey<T extends Labelled> extends SingletonAction<T> {
     worker.start();
     const settings = event.payload.settings;
     this.remember(event.action, settings);
-    const target = (settings as any).target;
-    if (target) worker.subscribe(target);
+    for (const target of targetsOf(settings as any)) worker.subscribe(target);
     if (!this.release) this.release = worker.onChange(() => this.repaintAll());
     this.paint(event.action, settings, keyText(currentLocale()));
   }
@@ -404,8 +442,7 @@ abstract class TuaCasaKey<T extends Labelled> extends SingletonAction<T> {
   override onDidReceiveSettings(event: DidReceiveSettingsEvent<T>): void {
     const settings = event.payload.settings;
     this.remember(event.action, settings);
-    const target = (settings as any).target;
-    if (target) worker.subscribe(target);
+    for (const target of targetsOf(settings as any)) worker.subscribe(target);
     this.paint(event.action, settings, keyText(currentLocale()));
   }
 
@@ -528,6 +565,47 @@ class BlindKey extends TuaCasaKey<BlindSettings> {
   }
 }
 
+@action({ UUID: "com.felipedrummond.tuacasa.sensor" })
+class SensorKey extends TuaCasaKey<SensorSettings> {
+  protected paint(action: any, settings: SensorSettings, text: KeyText): void {
+    if (!action.isKey?.()) return;
+    const reading = worker.readingOf(settings.target, settings.code);
+    const dressed = look(settings, "sensor");
+    const title = settings.label || reading?.device || "";
+    if (!worker.alive) return draw(action, wakingKey(title, dressed));
+    if (!worker.paired) return draw(action, noticeKey(text.notPaired));
+    if (!settings.target || !settings.code) return draw(action, noticeKey(text.pickReading));
+    if (worker.sessionExpired && reading?.via === "cloud") {
+      return draw(action, alertKey(title, text.reconnect, dressed));
+    }
+
+    const main = this.line(settings.target, settings.code, settings.mark, settings.markText);
+    const second = settings.target2 && settings.code2
+      ? this.line(settings.target2, settings.code2, settings.mark2 ?? "icon", settings.markText2)
+      : null;
+    draw(action, sensorKey(main, second, title, main.online ? "" : text.offline,
+                           reading?.via ?? "lan", dressed));
+  }
+
+  private line(target: string, code: string, mark: SensorLine["mark"] = "none",
+               markText = ""): SensorLine {
+    const reading = worker.readingOf(target, code);
+    const state = worker.stateOf(target);
+    return {
+      value: readingText(state?.values[code], reading?.decimals ?? 0, reading?.unit ?? "",
+                         currentLocale()),
+      quantity: reading?.quantity ?? "",
+      mark,
+      markText,
+      online: state?.online ?? true,
+    };
+  }
+
+  override onKeyUp(event: KeyUpEvent<SensorSettings>): void {
+    for (const target of targetsOf(event.payload.settings)) worker.send({ cmd: "read", target });
+  }
+}
+
 @action({ UUID: "com.felipedrummond.tuacasa.scene" })
 class SceneKey extends TuaCasaKey<SceneSettings> {
   private heldAt = new Map<string, number>();
@@ -624,6 +702,7 @@ streamDeck.settings.onDidReceiveGlobalSettings((event) => {
 
 streamDeck.actions.registerAction(new SwitchKey());
 streamDeck.actions.registerAction(new BlindKey());
+streamDeck.actions.registerAction(new SensorKey());
 streamDeck.actions.registerAction(new SceneKey());
 streamDeck.actions.registerAction(new AllOffKey());
 streamDeck.connect();

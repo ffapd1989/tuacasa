@@ -11,7 +11,7 @@ import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  allOffKey, blindKey, deviceKey, noticeKey, sceneKey, wakingKey,
+  allOffKey, blindKey, deviceKey, noticeKey, readingText, sceneKey, sensorKey, wakingKey,
   PLAIN_LABEL, PLAIN_LOOK, TINTS,
 } from "../src/keys.ts";
 import { keyText } from "../src/i18n.ts";
@@ -32,6 +32,7 @@ const SAMPLE = {
     curtain: "Cortina", sleep: "Dormir", work: "Foco", late: "Fim de tarde",
     night: "Modo noturno", movie: "Cinema", room: "Sala", short: "Luz",
     long: "Luminária do canto da sala",
+    airWord: "ar", dampWord: "umid.", floorWord: "Piso", targetWord: "alvo",
     twoLine: `Luz da
 escada`,
     threeLine: `Luz de
@@ -48,6 +49,7 @@ sair`,
     curtain: "Curtain", sleep: "Sleep", work: "Focus", late: "Evening",
     night: "Night mode", movie: "Movie", room: "Living", short: "Light",
     long: "Floor lamp in the living room corner",
+    airWord: "air", dampWord: "hum.", floorWord: "Floor", targetWord: "set to",
     twoLine: `Stair
 light`,
     threeLine: `Reading
@@ -64,6 +66,7 @@ leaving`,
     curtain: "Cortina", sleep: "Dormir", work: "Enfoque", late: "Atardecer",
     night: "Modo noche", movie: "Cine", room: "Salón", short: "Luz",
     long: "Lámpara del rincón del salón",
+    airWord: "aire", dampWord: "hum.", floorWord: "Suelo", targetWord: "meta",
     twoLine: `Luz de la
 escalera`,
     threeLine: `Luz de
@@ -80,6 +83,18 @@ const locale = process.argv[2] ?? "pt";
 const text = keyText(locale);
 const name = SAMPLE[locale] ?? SAMPLE.en;
 const allOff = text.allOff.join(" ");
+const reading = (raw, decimals, unit, quantity, over = {}) => ({
+  value: readingText(raw, decimals, unit, locale), quantity, mark: "none", markText: "",
+  online: true, ...over,
+});
+const icon = { mark: "icon" };
+const written = (markText) => ({ mark: "text", markText });
+const air = (over) => reading(252, 1, "°C", "temperature", over);
+const floor = (over) => reading(215, 1, "°C", "temperature", over);
+const target = (over) => reading(230, 1, "°C", "setpoint", over);
+const damp = (over) => reading(59, 0, "%", "humidity", over);
+const battery = (over) => reading(87, 0, "%", "battery", over);
+const watts = (over) => reading(1204, 1, "W", "power", over);
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const sheet = [
@@ -124,6 +139,30 @@ const sheet = [
       PLAIN_LOOK, false)],
     ["closed, no readout", blindKey(100, true, name.blind, text.stop, text.isClosed,
       PLAIN_LOOK, false)],
+  ]],
+  ["Sensor — one or two readings, each plain, with an icon or with text", [
+    ["one reading", sensorKey(air(), null, name.sleep, "", "lan")],
+    ["one, icon", sensorKey(air(icon), null, name.sleep, "", "lan")],
+    ["one, text", sensorKey(air(written(name.airWord)), null, name.sleep, "", "lan")],
+    ["two, icon on the second", sensorKey(air(), damp(icon), name.sleep, "", "lan")],
+    ["two, both icons", sensorKey(air(icon), damp(icon), name.sleep, "", "lan")],
+    ["two, both text", sensorKey(air(written(name.airWord)), damp(written(name.dampWord)),
+      name.sleep, "", "lan")],
+    ["thermostat, icons", sensorKey(floor(icon), target(icon), name.floorWord, "", "lan")],
+    ["thermostat, text", sensorKey(floor(), target(written(name.targetWord)), name.floorWord,
+      "", "lan")],
+    ["battery, via cloud", sensorKey(battery(icon), null, name.hall, "", "cloud")],
+    ["power and voltage", sensorKey(watts(icon), reading(1274, 1, "V", "voltage"), name.socket,
+      "", "lan")],
+    ["unknown quantity", sensorKey(reading(612, 0, "ppm", "", icon), null, name.room, "", "lan")],
+    ["no value yet", sensorKey(air({ value: "—" }), null, name.sleep, "", "lan")],
+    ["offline", sensorKey(air({ online: false }), damp({ ...icon, online: false }), name.sleep,
+      text.offline, "lan")],
+    ["long label", sensorKey(air(), damp(icon), name.long, "", "lan")],
+    ["tinted", sensorKey(air(icon), damp(icon), name.sleep, "", "lan",
+      look("sensor", { tint: tint("green") }))],
+    ["starting", wakingKey(name.sleep, look("sensor"))],
+    ["pick a reading", noticeKey(text.pickReading)],
   ]],
   ["Scene and all-off", [
     ["cloud scene", sceneKey(name.sleep, "", false, look("star"))],

@@ -145,6 +145,35 @@
     <select id="load"><option value="">—</option></select>
   </div>
 
+  <div class="row hidden" id="rowReading">
+    <label for="reading" id="t-reading">Reading</label>
+    <select id="reading"></select>
+  </div>
+  <div class="row hidden" id="rowMark">
+    <label></label>
+    <select id="mark">
+      <option value="none" data-t="markPlain">number only</option>
+      <option value="icon" data-t="markIcon">with an icon</option>
+      <option value="text" data-t="markText">with text</option>
+    </select>
+    <input type="text" id="markText" maxlength="12">
+  </div>
+  <div class="row hidden" id="rowReading2">
+    <label for="reading2" id="t-reading2">2nd reading</label>
+    <select id="reading2"></select>
+  </div>
+  <div class="row hidden" id="rowMark2">
+    <label></label>
+    <select id="mark2">
+      <option value="none" data-t="markPlain">number only</option>
+      <option value="icon" data-t="markIcon">with an icon</option>
+      <option value="text" data-t="markText">with text</option>
+    </select>
+    <input type="text" id="markText2" maxlength="12">
+  </div>
+
+  <div class="explain hidden" id="sensorHelp"></div>
+
   <div class="row hidden" id="rowSceneKind">
     <label for="sceneKind" id="t-scenekind">Scene type</label>
     <select id="sceneKind">
@@ -315,6 +344,13 @@ const I18N = {
                "<ol><li><b>Hold</b> the key for about a second to fire it.</li>" +
                "<li>A short tap does nothing on purpose, so a stray press cannot black out " +
                "the house.</li></ol>",
+    reading: "Reading", reading2: "2nd reading", noReading: "— none —",
+    markPlain: "number only", markIcon: "with an icon", markText: "with text",
+    markPlaceholder: "e.g. air",
+    helpSensor: "Shows <b>one or two readings</b>, live. The second may come from another device. Tapping the key only reads them again: <b>nothing is switched</b>.",
+    readingLan: "Read <b>directly on your network</b>, never leaving the house.",
+    readingCloud: "This reading (marked ☁) arrives <b>through the cloud</b>. Sensors on battery sleep and report only from time to time.",
+    quantities: { temperature: "Temperature", setpoint: "Set temperature", humidity: "Humidity", battery: "Battery", power: "Power", voltage: "Voltage", current: "Current", energy: "Energy" },
   },
   pt: {
     language: "Idioma", auto: "Seguir o Stream Deck",
@@ -365,6 +401,13 @@ const I18N = {
                "<ol><li><b>Segure</b> a tecla por cerca de um segundo para disparar.</li>" +
                "<li>Um toque curto não faz nada, de propósito, para um esbarrão não apagar " +
                "a casa inteira.</li></ol>",
+    reading: "Medida", reading2: "2ª medida", noReading: "— nenhuma —",
+    markPlain: "só o número", markIcon: "com ícone", markText: "com texto",
+    markPlaceholder: "ex.: ar",
+    helpSensor: "Mostra <b>uma ou duas medidas</b> ao vivo. A segunda pode vir de outro aparelho. Tocar na tecla só relê os valores: <b>nada é ligado nem desligado</b>.",
+    readingLan: "Lida <b>direto na sua rede</b>, sem sair de casa.",
+    readingCloud: "Esta medida (marcada com ☁) chega <b>pela nuvem</b>. Sensores a pilha dormem e só avisam de tempos em tempos.",
+    quantities: { temperature: "Temperatura", setpoint: "Temperatura programada", humidity: "Umidade", battery: "Bateria", power: "Consumo", voltage: "Tensão", current: "Corrente", energy: "Energia" },
   },
   es: {
     language: "Idioma", auto: "Seguir al Stream Deck",
@@ -415,12 +458,19 @@ const I18N = {
                "<ol><li><b>Mantén</b> la tecla cerca de un segundo para dispararla.</li>" +
                "<li>Un toque corto no hace nada a propósito, para que un roce no apague " +
                "toda la casa.</li></ol>",
+    reading: "Medida", reading2: "2.ª medida", noReading: "— ninguna —",
+    markPlain: "solo el número", markIcon: "con icono", markText: "con texto",
+    markPlaceholder: "ej.: aire",
+    helpSensor: "Muestra <b>una o dos medidas</b> en vivo. La segunda puede venir de otro aparato. Pulsar la tecla solo vuelve a leer los valores: <b>no enciende ni apaga nada</b>.",
+    readingLan: "Leída <b>directamente en tu red</b>, sin salir de casa.",
+    readingCloud: "Esta medida (marcada con ☁) llega <b>por la nube</b>. Los sensores a pilas duermen y solo avisan de vez en cuando.",
+    quantities: { temperature: "Temperatura", setpoint: "Temperatura programada", humidity: "Humedad", battery: "Batería", power: "Consumo", voltage: "Tensión", current: "Corriente", energy: "Energía" },
   },
 };
 
 let ws = null, ctx = null, actionId = "", settings = {}, global = {};
 let appLang = "en", lang = "en";
-let loads = [], scenes = [], localScenes = [], paired = false, journal = [];
+let loads = [], readings = [], scenes = [], localScenes = [], paired = false, journal = [];
 let sessionExpired = false;
 // The families the key can actually draw with arrive from the plugin, so this
 // panel never offers a font the rasteriser would silently swap out.
@@ -433,6 +483,7 @@ const isBlind = () => actionId.endsWith(".blind");
 const isScene = () => actionId.endsWith(".scene");
 const isAllOff = () => actionId.endsWith(".alloff");
 const isSwitch = () => actionId.endsWith(".switch");
+const isSensor = () => actionId.endsWith(".sensor");
 const sceneKind = () => document.getElementById("sceneKind").value;
 
 function pickLang(tag) {
@@ -500,6 +551,7 @@ function askCatalog() {
 function handleFromPlugin(payload) {
   if (payload.evt === "catalog") {
     loads = payload.loads || [];
+    readings = payload.readings || [];
     scenes = payload.scenes || [];
     localScenes = payload.localScenes || [];
     fonts = payload.fonts && payload.fonts.length ? payload.fonts : fonts;
@@ -602,6 +654,9 @@ function applyLanguage() {
     const key = el.getAttribute("data-t");
     if (t[key]) el.textContent = t[key];
   });
+  text("t-reading", "reading"); text("t-reading2", "reading2");
+  document.getElementById("markText").placeholder = t.markPlaceholder;
+  document.getElementById("markText2").placeholder = t.markPlaceholder;
   document.getElementById("userCode").placeholder = t.userCodePlaceholder;
   document.getElementById("label").placeholder = t.labelPlaceholder;
   document.getElementById("newScene").placeholder = t.newScenePlaceholder;
@@ -619,8 +674,11 @@ function showRightPanel() {
 }
 
 function layoutForAction() {
-  const blind = isBlind(), scene = isScene(), allOff = isAllOff();
-  document.getElementById("rowLoad").classList.toggle("hidden", scene || allOff);
+  const blind = isBlind(), scene = isScene(), allOff = isAllOff(), sensor = isSensor();
+  document.getElementById("rowLoad").classList.toggle("hidden", scene || allOff || sensor);
+  ["rowReading", "rowMark", "rowReading2", "rowMark2", "sensorHelp"].forEach(function (id) {
+    document.getElementById(id).classList.toggle("hidden", !sensor);
+  });
   document.getElementById("rowSceneKind").classList.toggle("hidden", !scene);
   document.getElementById("rowMove").classList.toggle("hidden", !blind);
   document.getElementById("rowStep").classList.toggle("hidden", !blind);
@@ -629,7 +687,7 @@ function layoutForAction() {
   document.getElementById("rowPower").classList.toggle("hidden", !isSwitch());
   document.getElementById("rowLevel").classList.toggle("hidden", !blind);
   // The blind key draws its own gauge: the slats ARE the position.
-  document.getElementById("rowIcon").classList.toggle("hidden", blind);
+  document.getElementById("rowIcon").classList.toggle("hidden", blind || sensor);
   document.getElementById("allOffHelp").classList.toggle("hidden", !allOff);
   updateSceneRows();
 }
@@ -649,6 +707,7 @@ function updateHelp() {
   const t = T();
   document.getElementById("allOffHelp").innerHTML = t.helpAllOff;
   document.getElementById("blindHelp").innerHTML = t.helpBlind;
+  document.getElementById("sensorHelp").innerHTML = t.helpSensor;
   if (!isScene()) return;
   const box = document.getElementById("sceneHelp");
   if (sceneKind() === "cloud") box.innerHTML = t.helpCloud;
@@ -658,6 +717,11 @@ function updateHelp() {
 function buildLists() {
   if (isScene()) return buildScenes();
   if (isAllOff()) return;
+  if (isSensor()) {
+    buildReadings("reading", settings.target, settings.code, "—");
+    buildReadings("reading2", settings.target2, settings.code2, T().noReading);
+    return;
+  }
   const list = document.getElementById("load");
   const wanted = isBlind() ? "position" : "onoff";
   const useful = loads.filter(function (l) { return l.kind === wanted; });
@@ -684,6 +748,51 @@ function buildLists() {
     });
     list.appendChild(group);
   });
+}
+
+function readingName(reading, siblings) {
+  const known = T().quantities[reading.quantity];
+  const alone = siblings.filter(function (other) {
+    return other.quantity === reading.quantity;
+  }).length === 1;
+  return (known || reading.code.replace(/_/g, " ")) + " (" + reading.unit + ")" +
+    (known && !alone ? " · " + reading.code : "") + " — " + reading.device +
+    (reading.via === "cloud" ? "   ☁" : "");
+}
+
+function buildReadings(id, target, code, emptyText) {
+  const list = document.getElementById(id);
+  list.innerHTML = "";
+  const empty = document.createElement("option");
+  empty.value = ""; empty.textContent = readings.length ? emptyText : T().nothing;
+  list.appendChild(empty);
+  const byDevice = new Map();
+  readings.forEach(function (reading) {
+    byDevice.set(reading.id, (byDevice.get(reading.id) || []).concat(reading));
+  });
+  byDevice.forEach(function (siblings) {
+    const group = document.createElement("optgroup");
+    group.label = siblings[0].device;
+    siblings.forEach(function (reading) {
+      const item = document.createElement("option");
+      item.value = reading.id + "|" + reading.code;
+      item.textContent = readingName(reading, siblings);
+      group.appendChild(item);
+    });
+    list.appendChild(group);
+  });
+  list.value = target && code ? target + "|" + code : "";
+}
+
+function fillMarks() {
+  [["mark", "markText", "none", settings.target], ["mark2", "markText2", "icon", settings.target2]]
+    .forEach(function ([mark, text, fallback, target]) {
+      document.getElementById(mark).value = settings[mark] || fallback;
+      document.getElementById(mark).disabled = !target;
+      document.getElementById(text).value = settings[text] || "";
+      document.getElementById(text).classList.toggle("hidden",
+        !target || settings[mark] !== "text");
+    });
 }
 
 /** The picker shows the pictures themselves — a list of names would say
@@ -778,6 +887,9 @@ function fillForm() {
     const list = document.getElementById("scene");
     if (settings.localName) list.value = settings.localName;
     else if (settings.scene) list.value = settings.scene;
+  } else if (isSensor()) {
+    buildLists();
+    fillMarks();
   } else if (!isAllOff()) {
     const box = document.getElementById("load");
     if (settings.target && settings.code) box.value = settings.target + "|" + settings.code;
@@ -802,6 +914,13 @@ function updateNote() {
   const note = document.getElementById("note");
   const t = T();
   if (isAllOff() || isScene()) return void (note.innerHTML = "");
+  if (isSensor()) {
+    const shown = readings.filter(function (reading) {
+      return reading.id === settings.target && reading.code === settings.code;
+    })[0];
+    note.innerHTML = !shown ? "" : shown.via === "cloud" ? t.readingCloud : t.readingLan;
+    return;
+  }
   const chosen = loads.filter(function (l) {
     return l.id === settings.target && l.code === settings.code;
   })[0];
@@ -833,7 +952,7 @@ document.addEventListener("DOMContentLoaded", function () {
   });
   document.getElementById("btnForget").addEventListener("click", function () {
     toPlugin({ ask: "forget" });
-    paired = false; loads = []; scenes = []; localScenes = [];
+    paired = false; loads = []; readings = []; scenes = []; localScenes = [];
     showRightPanel(); setStatus("", "");
   });
   document.getElementById("sceneKind").addEventListener("change", function () {
@@ -852,6 +971,24 @@ document.addEventListener("DOMContentLoaded", function () {
     const parts = String(e.target.value).split("|");
     settings.target = parts[0] || ""; settings.code = parts[1] || "";
     updateNote(); save();
+  });
+  [["reading", "target", "code"], ["reading2", "target2", "code2"]].forEach(
+    function ([id, target, code]) {
+      document.getElementById(id).addEventListener("change", function (e) {
+        const parts = String(e.target.value).split("|");
+        settings[target] = parts[0] || ""; settings[code] = parts[1] || "";
+        fillMarks(); updateNote(); save();
+      });
+    });
+  ["mark", "mark2"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", function (e) {
+      settings[id] = e.target.value; fillMarks(); save();
+    });
+  });
+  ["markText", "markText2"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", function (e) {
+      settings[id] = e.target.value; save();
+    });
   });
   document.getElementById("scene").addEventListener("change", function (e) {
     if (sceneKind() === "local") {

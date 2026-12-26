@@ -15,6 +15,7 @@ export type KeyText = {
   pickLoad: [string, string];
   pickBlind: [string, string];
   pickScene: [string, string];
+  pickReading: [string, string];
   offline: string;
   /** The account session died: cloud keys need the QR scanned again. */
   reconnect: string;
@@ -40,6 +41,7 @@ const TEXT: Record<Locale, KeyText> = {
     pickLoad: ["escolha", "o aparelho"],
     pickBlind: ["escolha", "a persiana"],
     pickScene: ["escolha", "a cena"],
+    pickReading: ["escolha", "a medida"],
     offline: "sem contato",
     reconnect: "reconectar",
     open: "abrir",
@@ -61,6 +63,7 @@ const TEXT: Record<Locale, KeyText> = {
     pickLoad: ["choose", "a device"],
     pickBlind: ["choose", "a blind"],
     pickScene: ["choose", "a scene"],
+    pickReading: ["choose", "a reading"],
     offline: "offline",
     reconnect: "reconnect",
     open: "open",
@@ -82,6 +85,7 @@ const TEXT: Record<Locale, KeyText> = {
     pickLoad: ["elige", "un aparato"],
     pickBlind: ["elige", "la persiana"],
     pickScene: ["elige", "la escena"],
+    pickReading: ["elige", "la medida"],
     offline: "sin señal",
     reconnect: "reconectar",
     open: "abrir",

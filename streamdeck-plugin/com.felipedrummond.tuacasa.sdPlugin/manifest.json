@@ -58,6 +58,22 @@
       ]
     },
     {
+      "Name": "Sensor",
+      "UUID": "com.felipedrummond.tuacasa.sensor",
+      "Icon": "imgs/action/sensor",
+      "Tooltip": "Show one or two readings live: temperature, humidity, battery, power and anything else a device measures. It only shows, it never switches anything.",
+      "PropertyInspectorPath": "ui/inspector.html",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/states/sensor",
+          "TitleAlignment": "middle"
+        }
+      ]
+    },
+    {
       "Name": "Scene",
       "UUID": "com.felipedrummond.tuacasa.scene",
       "Icon": "imgs/action/scene",

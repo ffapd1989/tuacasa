@@ -10,7 +10,7 @@
 // lists and quotes in font-family. Always a single family, unquoted, or the
 // font silently falls back to the default.
 
-import { iconArt, ICON_NAMES, TINTS } from "./icons.ts";
+import { iconArt, ICON_NAMES, quantityMark, TINTS } from "./icons.ts";
 
 export type { IconName } from "./icons.ts";
 export { TINTS, isTint } from "./icons.ts";
@@ -52,6 +52,7 @@ const OFF = "#3b4048";
 const ON = "#ffb02e";
 const BLUE = "#5aa9e6";
 const GREEN = "#7fd1a6";
+const CYAN = "#5fd6cf";
 const GONE = "#2a2d33";
 const INK = "#e8eaed";
 const ALERT = "#e07a5f";
@@ -163,6 +164,17 @@ export function cloudDot(via: string): string {
   return via === "cloud" ? `<circle cx="63" cy="9" r="2.6" fill="${BLUE}" opacity="0.8"/>` : "";
 }
 
+const MIN_ART_SCALE = 0.42;
+
+function lastLabelBaseline(detail: string): number {
+  return detail ? 56 : 62;
+}
+
+function artScale(lineCount: number, detail: string, style: LabelStyle): number {
+  const top = lastLabelBaseline(detail) - (lineCount - 1) * style.size * 1.2 - style.size * 0.8;
+  return Math.min(1, (top - 3 - ART_TOP) / (ART_BOTTOM - ART_TOP));
+}
+
 /** Puts the icon, the label and the state line on one key.
  *
  *  A label may run to several lines at any size, so the icon has to give way:
@@ -184,15 +196,13 @@ function compose(art: string, extra: string, title: string, detail: string,
   if (!lines.length) return asImage(art + extra + detailLine);
 
   const step = style.size * 1.2;
-  const lastBaseline = detail ? 56 : 62;
-  const top = lastBaseline - (lines.length - 1) * step - style.size * 0.8;
-  const scale = Math.min(1, (top - 3 - ART_TOP) / (ART_BOTTOM - ART_TOP));
+  const scale = artScale(lines.length, detail, style);
 
-  if (scale >= 0.42) {
+  if (scale >= MIN_ART_SCALE) {
     const shrunk = scale > 0.99 ? art
       : `<g transform="translate(36,${ART_TOP}) scale(${scale.toFixed(3)})` +
         ` translate(-36,-${ART_TOP})">${art}</g>`;
-    return asImage(shrunk + extra + labelSvg(lines, style, lastBaseline) + detailLine);
+    return asImage(shrunk + extra + labelSvg(lines, style, lastLabelBaseline(detail)) + detailLine);
   }
 
   // No room left: the label IS the key. Centre it in what the detail line
@@ -264,6 +274,79 @@ export function blindKey(covered: number, online: boolean, title: string, detail
         ` fill="${INK}" opacity="0.95">${share}%</text>`;
   return compose(frame + panel + slats.join("") + hem + rail + centre, "", title, detail,
                  INK, style, tone);
+}
+
+export type SensorLine = {
+  value: string;
+  quantity: string;
+  mark: "none" | "icon" | "text";
+  markText: string;
+  online: boolean;
+};
+
+const QUANTITY_TONE: Record<string, string> = {
+  temperature: ON, setpoint: ON, humidity: BLUE, battery: GREEN,
+  power: CYAN, voltage: CYAN, current: CYAN, energy: CYAN,
+};
+
+export function readingText(raw: unknown, decimals: number, unit: string, locale: string): string {
+  if (typeof raw !== "number") return "—";
+  const amount = raw / 10 ** decimals;
+  const roomFor = Math.abs(amount) >= 100 ? 0 : Math.abs(amount) >= 10 ? 1 : decimals;
+  const places = Math.min(decimals, roomFor);
+  const digits = amount.toLocaleString(locale, {
+    minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: false,
+  });
+  return unit.startsWith("°") ? `${digits}°` : unit === "%" ? `${digits}%` : `${digits} ${unit}`;
+}
+
+function sensorLineSvg(line: SensorLine, baseline: number, largest: number,
+                       ink: string, tone: string, style: LabelStyle): string {
+  const text = (x: number, size: number, anchor: string, value: string) =>
+    `<text x="${x.toFixed(1)}" y="${baseline}" text-anchor="${anchor}"` +
+    ` font-family="${style.font}" font-size="${size.toFixed(1)}" fill="${ink}">` +
+    `${escapeText(value)}</text>`;
+  const widthPerSize = textWidth(line.value, { ...style, size: 1, bold: false });
+  const iconPerSize = line.mark === "icon" ? 0.85 : 0;
+  const size = Math.min(largest, KEY_WIDTH / (widthPerSize + iconPerSize));
+  if (!iconPerSize) return text(36, size, "middle", line.value);
+
+  const left = 36 - ((widthPerSize + iconPerSize) * size) / 2;
+  return `<g transform="translate(${(left + size * 0.33).toFixed(1)},` +
+    `${(baseline - size * 0.36).toFixed(1)}) scale(${(size / 36).toFixed(3)})">` +
+    `${quantityMark(line.quantity, tone)}</g>` +
+    text(left + size * iconPerSize, size, "start", line.value);
+}
+
+export function sensorKey(main: SensorLine, second: SensorLine | null, title: string,
+                          detail: string, via: string, look: KeyLook = PLAIN_LOOK): string {
+  const style = look.label;
+  const toneOf = (line: SensorLine) =>
+    !line.online ? OFF : look.tint || QUANTITY_TONE[line.quantity] || INK;
+  const heading = main.mark === "text" ? main.markText.trim() : "";
+
+  const headingSvg = heading
+    ? `<text x="36" y="${second ? 13.5 : 15}" text-anchor="middle" font-family="${style.font}"` +
+      ` font-size="${Math.min(10, KEY_WIDTH / textWidth(heading, { ...style, size: 1 })).toFixed(1)}"` +
+      ` fill="${toneOf(main)}">${escapeText(heading)}</text>`
+    : "";
+  const baseline = second ? (heading ? 32.5 : 30) : (heading ? 40 : 38);
+  const largest = second ? (heading ? 21 : 25) : (heading ? 25 : 27);
+  const mainSvg = sensorLineSvg(main, baseline, largest, main.online ? INK : OFF,
+    toneOf(main), style);
+
+  const written = second?.mark === "text" ? second.markText.trim() : "";
+  const secondSvg = second
+    ? sensorLineSvg({ ...second, value: written ? `${written} ${second.value}` : second.value },
+        46, heading ? 11.5 : 13, toneOf(second), toneOf(second), style)
+    : "";
+
+  const lines = wrapLabel(title, style);
+  const kept = lines.filter(
+    (_line, index) => artScale(index + 1, detail, style) >= MIN_ART_SCALE);
+  if (kept.length < lines.length) kept.push(clipToWidth(kept.pop() ?? "", style));
+  return compose(headingSvg + mainSvg + secondSvg, cloudDot(via), kept.join("\n"), detail,
+                 INK, style, toneOf(main));
 }
 
 export function sceneKey(title: string, detail: string, highlight: boolean,
