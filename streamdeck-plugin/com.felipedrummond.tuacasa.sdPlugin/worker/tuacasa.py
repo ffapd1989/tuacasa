@@ -429,7 +429,6 @@ class Cloud:
         self.session = Manager(CLIENT_ID, saved["userCode"], saved["terminalId"],
                                saved["endpoint"], saved["token"], TokenKeeper())
         serialize_token_refresh(self.session.customer_api)
-        self.load_devices()
 
         bridge = self
 
@@ -444,7 +443,7 @@ class Cloud:
                 pass
 
         self.session.add_device_listener(Listener())
-        self.session.refresh_mq()
+        self.load_devices()
 
     def load_devices(self) -> None:
         from tuya_sharing import CustomerDevice
@@ -458,6 +457,7 @@ class Cloud:
                 device = CustomerDevice(**item)
                 device.status = {entry["code"]: entry["value"] for entry in device.status
                                  if "code" in entry and "value" in entry}
+                device.set_up = True
                 devices.append(device)
 
         def fill_in(device) -> None:
@@ -469,6 +469,7 @@ class Cloud:
             list(pool.map(fill_in, devices))
         self.session.user_homes = homes
         self.session.device_map = {device.id: device for device in devices}
+        self.session.refresh_mq()
 
     def state_of(self, identifier: str) -> tuple:
         device = self.session.device_map.get(identifier)
@@ -512,9 +513,10 @@ class Cloud:
 
         self.session.send_commands(identifier, orders)
         # Real confirmation arrives over MQTT; this echo lets the key react now.
-        values, online = self.state_of(identifier)
-        values.update({order["code"]: order["value"] for order in orders})
-        self.publish(identifier, values, online, "cloud")
+        device = self.session.device_map.get(identifier)
+        if device:
+            device.status.update({order["code"]: order["value"] for order in orders})
+        self.announce(identifier)
 
 
 def pair(user_code: str, tokens_file: Path) -> dict:
@@ -652,6 +654,8 @@ class Hub:
 
     def publish(self, identifier: str, values: dict, online: bool, via: str) -> None:
         record = self.records.get(identifier)
+        if via == "cloud" and record and record["onLan"]:
+            return
         emit(evt="state", target=identifier, name=record["name"] if record else "",
              values=values, online=online, via=via)
 

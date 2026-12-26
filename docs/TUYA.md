@@ -64,14 +64,14 @@ Devices announce themselves on the network by UDP broadcast, and that announceme
 the address and the protocol version the device speaks
 ([`worker/tuacasa.py:163`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L163)).
 The worker crosses that with the account's inventory
-([`worker/tuacasa.py:550`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L550)):
+([`worker/tuacasa.py:552`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L552)):
 the network says *where*, the account says *what* and *with which key*. Commands then go
 straight over TCP 6668, AES-encrypted, on a connection held open per device.
 
 The worker keeps listening after that, for 18 seconds right after it starts and then every
 five minutes. A device that turns up later, switched off during pairing or moved to a new
 address by the router, goes local on its own once it accepts the key saved for it
-([`worker/tuacasa.py:796`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L796)).
+([`worker/tuacasa.py:800`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L800)).
 A device that refuses that key stays on the cloud, and the log says so once.
 
 Two vocabularies meet here, and the difference is worth knowing:

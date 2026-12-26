@@ -9,8 +9,10 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "streamdeck-plugin"
                        / "com.felipedrummond.tuacasa.sdPlugin" / "worker"))
 
+import pytest
 import tuacasa
 from tuya_sharing import CustomerDevice, Manager
+from tuya_sharing import manager as sharing_manager
 from tuya_sharing.customerapi import CustomerApi, CustomerTokenInfo
 
 SECONDS_PER_REQUEST = 0.02
@@ -20,7 +22,14 @@ DEVICE_IDS = [f"device{number:02d}" for number in range(16)]
 class FakeTuya:
     def __init__(self) -> None:
         self.paths = []
+        self.orders = []
+        self.refusal = None
         self.lock = threading.Lock()
+
+    def post(self, path, params=None, body=None):
+        if self.refusal:
+            raise self.refusal
+        self.orders.append(body["commands"])
 
     def get(self, path, params=None):
         time.sleep(SECONDS_PER_REQUEST)
@@ -30,7 +39,7 @@ class FakeTuya:
             return {"success": True, "result": [{"ownerId": 7, "name": "Home"}]}
         if path == "/v1.0/m/life/ha/home/devices":
             return {"success": True, "result": [
-                {"id": identifier, "name": identifier,
+                {"id": identifier, "name": identifier, "online": True,
                  "status": [{"code": "switch_1", "value": True}]}
                 for identifier in DEVICE_IDS]}
         if path.endswith("/specifications"):
@@ -40,13 +49,34 @@ class FakeTuya:
         if path.endswith("/status"):
             return {"success": True, "result": {"productKey": "p", "dpStatusRelationDTOS": [{
                 "supportLocal": True, "dpId": 1, "valueConvert": "default",
-                "statusCode": "switch_1", "statusFormat": "{}", "valueDesc": "{}",
+                "statusCode": "switch_1", "statusFormat": '{"switch_1": "$"}', "valueDesc": "{}",
                 "valueType": "Boolean", "enumMappingMap": {}}]}}
         if path.endswith("/custom-type"):
             return {"success": True, "result": False}
         if path.endswith("/dp-report-types"):
             return {"success": True, "result": [{"dp_code": "switch_1", "report_type": "sum"}]}
         raise AssertionError(f"unexpected request {path}")
+
+
+class FakePush:
+    def __init__(self, api, home_ids, devices):
+        self.device_ids = {device.id for device in devices}
+        self.stopped = False
+        FakePush.last = self
+
+    def start(self):
+        pass
+
+    def stop(self):
+        self.stopped = True
+
+    def add_message_listener(self, listener):
+        self.receive = listener
+
+
+@pytest.fixture(autouse=True)
+def no_real_push(monkeypatch):
+    monkeypatch.setattr(sharing_manager, "SharingMQ", FakePush)
 
 
 def session_on(fake: FakeTuya) -> Manager:
@@ -80,6 +110,60 @@ def test_device_catalogue_matches_the_sdk_and_loads_in_parallel():
         assert loaded.support_local is expected.support_local is True
         assert loaded.status_range["switch_1"].report_type == "sum"
     assert our_seconds < sdk_seconds / 3
+
+
+def cloud_on(fake, tmp_path, monkeypatch, publish):
+    monkeypatch.setattr("tuya_sharing.Manager", lambda *args: session_on(fake))
+    tokens = tmp_path / "tokens.json"
+    tokens.write_text(json.dumps({"userCode": "user", "terminalId": "terminal",
+                                  "endpoint": "https://example.invalid", "token": {}}))
+    return tuacasa.Cloud(tokens, publish)
+
+
+def test_every_cloud_device_pushes_its_changes_also_after_a_rescan(tmp_path, monkeypatch):
+    published = []
+    cloud = cloud_on(FakeTuya(), tmp_path, monkeypatch, lambda *state: published.append(state))
+    first = FakePush.last
+    assert first.device_ids == set(DEVICE_IDS)
+
+    monkeypatch.setattr(sys.modules[__name__], "DEVICE_IDS", [*DEVICE_IDS, "newcomer"])
+    cloud.load_devices()
+    assert first.stopped
+    assert "newcomer" in FakePush.last.device_ids
+
+    FakePush.last.receive({"protocol": 4, "data": {
+        "devId": "newcomer", "status": [{"dpId": 1, "value": False}]}})
+    assert published == [("newcomer", {"switch_1": False}, True, "cloud")]
+
+
+def test_a_cloud_toggle_alternates_even_when_no_push_arrives(tmp_path, monkeypatch):
+    fake, published = FakeTuya(), []
+    cloud = cloud_on(fake, tmp_path, monkeypatch, lambda *state: published.append(state))
+    press = {"cmd": "toggle", "code": "switch_1"}
+    for _ in range(3):
+        cloud.run_task("device00", press)
+    assert [order["value"] for [order] in fake.orders] == [False, True, False]
+    assert [values["switch_1"] for _, values, _, _ in published] == [False, True, False]
+
+
+def test_a_refused_cloud_command_leaves_the_state_alone(tmp_path, monkeypatch):
+    fake, published = FakeTuya(), []
+    cloud = cloud_on(fake, tmp_path, monkeypatch, lambda *state: published.append(state))
+    fake.refusal = RuntimeError("device is offline")
+    with pytest.raises(RuntimeError):
+        cloud.run_task("device00", {"cmd": "toggle", "code": "switch_1"})
+    assert cloud.state_of("device00")[0] == {"switch_1": True}
+    assert published == []
+
+
+def test_a_cloud_push_never_overwrites_a_device_driven_locally(tmp_path, capsys):
+    hub = hub_with(tmp_path, record("local", True, ip="192.0.2.5"), record("remote", False))
+    hub.publish("local", {"switch_1": True}, True, "cloud")
+    hub.publish("local", {"switch_1": False}, True, "lan")
+    hub.publish("remote", {"switch_1": True}, True, "cloud")
+    seen = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert [(event["target"], event["via"]) for event in seen] == [
+        ("local", "lan"), ("remote", "cloud")]
 
 
 def test_rescan_listens_to_the_network_while_the_cloud_loads(tmp_path, monkeypatch):

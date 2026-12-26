@@ -2,6 +2,15 @@
 
 # Histórico de versões
 
+## Ainda não lançado
+
+**Corrigido**
+
+- Um aparelho que vai pela nuvem podia ser desligado pela tecla, e não religado, ou o
+  contrário, até o próximo reescaneamento. Agora, cada toque faz o oposto do anterior.
+- Mudanças feitas no app Smart Life, ou no próprio aparelho, agora chegam às teclas dos
+  aparelhos que vão pela nuvem.
+
 ## 1.1.0 — 15/12/2026
 
 **Novo**

@@ -2,6 +2,15 @@
 
 # Changelog
 
+## Unreleased
+
+**Fixed**
+
+- A device that goes through the cloud could be switched off from its key but not back on, or
+  the other way around, until the next rescan. Each press now does the opposite of the last.
+- Changes made in the Smart Life app, or on the device itself, now reach the keys of devices
+  that go through the cloud.
+
 ## 1.1.0 — 2026-12-15
 
 **New**
