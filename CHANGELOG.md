@@ -2,7 +2,7 @@
 
 # Changelog
 
-## 1.2.0 — not released yet
+## 1.2.0 — 2026-12-26
 
 **New**
 

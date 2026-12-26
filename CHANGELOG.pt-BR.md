@@ -2,7 +2,7 @@
 
 # Histórico de versões
 
-## 1.2.0 — ainda não lançada
+## 1.2.0 — 26/12/2026
 
 **Novo**
 

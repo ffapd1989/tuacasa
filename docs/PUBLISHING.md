@@ -6,7 +6,7 @@ Where Tua Casa ships, and what each destination asks of it.
 
 | Destination | State |
 |---|---|
-| **GitHub release** | live, currently v1.1.1 — the steps and texts are in [LAUNCH.md](LAUNCH.md) |
+| **GitHub release** | live, currently v1.2.0 — the steps and texts are in [LAUNCH.md](LAUNCH.md) |
 | **Elgato Marketplace** | [live](https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a) since 3 December 2026, currently v1.1.0 — listing, art and the submission checklist are in [marketplace/LISTING.md](marketplace/LISTING.md) |
 
 ## Settled
