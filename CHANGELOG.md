@@ -2,7 +2,7 @@
 
 # Changelog
 
-## Unreleased
+## 1.1.1 — not released yet
 
 **Fixed**
 

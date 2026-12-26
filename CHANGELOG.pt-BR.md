@@ -2,7 +2,7 @@
 
 # Histórico de versões
 
-## Ainda não lançado
+## 1.1.1 — ainda não lançada
 
 **Corrigido**
 

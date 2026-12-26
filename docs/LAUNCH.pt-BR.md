@@ -41,19 +41,20 @@ não vai para o GitHub (ele aceita uma só). Ela serve para o post em português
 
 | Campo | Valor |
 |---|---|
-| Tag | `v1.1.0` |
-| Título | `Tua Casa 1.1.0` |
+| Tag | `v1.1.1` |
+| Título | `Tua Casa 1.1.1` |
 | Arquivo | `dist/com.felipedrummond.tuacasa.streamDeckPlugin`, gerado pelo `npm run pack` no commit da tag |
 
-O número da tag tem de bater com o `Version` do manifest (`1.1.0.0` — o Stream Deck quer
+O número da tag tem de bater com o `Version` do manifest (`1.1.1.0` — o Stream Deck quer
 quatro dígitos). As notas de cada versão abrem com o que mudou desde a anterior e depois
 repetem a instalação e os recursos, para quem chega pela primeira vez. O histórico completo
 está no [CHANGELOG.pt-BR.md](../CHANGELOG.pt-BR.md).
 
 As notas da versão estão em inglês no [LAUNCH.md](LAUNCH.md#the-release). Dizem: o que há de
-novo na 1.1.0 (aparelho que aparece na rede passa a usá-la sozinho, aparelho em endereço
-novo reconecta, o reescanear em 20 segundos e a nuvem pronta em 10, e instalar por cima da
-1.0.x mantém as teclas e a conta pareada); como instalar (baixar, dois cliques, parear com o
+novo na 1.1.1 (o aparelho da nuvem que desligava e não religava, as mudanças feitas no app
+que não chegavam à tecla, o aviso em segundos quando um aparelho não responde, as tomadas e
+os interruptores que faltavam na lista, e instalar por cima de uma versão anterior mantém as
+teclas e a conta pareada); como instalar (baixar, dois cliques, parear com o
 código de usuário e o QR, Python já dentro); as quatro ações e a rota local de ~100 ms, com a
 nuvem para o que não está na rede; os requisitos; o link para o LIMITS; e o aviso de marcas
 registradas.

@@ -42,11 +42,11 @@ gh api -X PUT repos/ffapd1989/tuacasa/private-vulnerability-reporting
 
 | Field | Value |
 |---|---|
-| Tag | `v1.1.0` |
-| Title | `Tua Casa 1.1.0` |
+| Tag | `v1.1.1` |
+| Title | `Tua Casa 1.1.1` |
 | Asset | `dist/com.felipedrummond.tuacasa.streamDeckPlugin`, built by `npm run pack` from the tagged commit |
 
-The version in the tag must match `Version` in the manifest (`1.1.0.0` — the Stream Deck
+The version in the tag must match `Version` in the manifest (`1.1.1.0` — the Stream Deck
 wants four digits). Each release's notes open with what changed since the one before, then
 repeat the install steps and the feature list for whoever arrives for the first time. The
 full history is in [CHANGELOG.md](../CHANGELOG.md).
@@ -54,9 +54,9 @@ full history is in [CHANGELOG.md](../CHANGELOG.md).
 Release notes:
 
 ```markdown
-![Tua Casa: your home on the Stream Deck](https://raw.githubusercontent.com/ffapd1989/tuacasa/v1.1.0/docs/img/social-preview-en.png)
+![Tua Casa: your home on the Stream Deck](https://raw.githubusercontent.com/ffapd1989/tuacasa/v1.1.1/docs/img/social-preview-en.png)
 
-**New in 1.1.0:** devices that turn up on your network later move to it on their own, with no *Rescan network*, and a device the router moved to a new address reconnects by itself. Rescanning takes about 20 seconds instead of a minute, and cloud devices and app scenes are ready about 10 seconds after the computer starts, instead of 40. Installing it over 1.0.x keeps your keys and your paired account. Everything that changed: [CHANGELOG.md](https://github.com/ffapd1989/tuacasa/blob/main/CHANGELOG.md).
+**New in 1.1.1:** fixes for devices that go through the cloud and for devices that stop answering. A cloud device could be switched off from its key but not back on, and changes made in the Smart Life app never reached the key: both work now. A press on a device that does not answer warns within seconds instead of waiting for minutes, and the plugin no longer contacts that device several times a minute. Some sockets and wall switches that were missing from the list now appear, and **All off** switches them off too. Installing it over an earlier version keeps your keys and your paired account. Everything that changed: [CHANGELOG.md](https://github.com/ffapd1989/tuacasa/blob/main/CHANGELOG.md).
 
 ## Install
 
@@ -82,8 +82,8 @@ Tuya®, Smart Life® and Tuya Smart® are registered trademarks of their respect
 ```
 
 ```powershell
-gh release create v1.1.0 dist/com.felipedrummond.tuacasa.streamDeckPlugin `
-  --title "Tua Casa 1.1.0" --notes-file <file with the notes above>
+gh release create v1.1.1 dist/com.felipedrummond.tuacasa.streamDeckPlugin `
+  --title "Tua Casa 1.1.1" --notes-file <file with the notes above>
 ```
 
 ## Announcement posts
