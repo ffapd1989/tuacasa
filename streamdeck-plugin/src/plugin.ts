@@ -166,7 +166,6 @@ class Worker {
       this.note(`worker stopped (code ${code}); restarting in 4s`, true);
       this.child = null;
       this.alive = false;
-      this.subscribed.clear();
       this.notify();
       if (!this.respawnTimer) {
         this.respawnTimer = setTimeout(() => {
