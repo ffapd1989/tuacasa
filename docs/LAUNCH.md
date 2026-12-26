@@ -22,10 +22,10 @@ again.
 | Issues | on |
 | Private vulnerability reporting | on — [SECURITY.md](../SECURITY.md) sends people to that button, and it does not exist until this is enabled |
 
-Description, 224 of the 350 characters GitHub allows:
+Description, 233 of the 350 characters GitHub allows:
 
 ```text
-Stream Deck plugin for devices on the Tuya® or Smart Life® platform: lights, sockets, wall switches, blinds and scenes, driven over your own network in about 100 ms, with live state on every key. Windows · pt/en/es · GPL-3.0
+Stream Deck plugin for devices on the Tuya® or Smart Life® platform: lights, sockets, wall switches, blinds, sensors and scenes, driven over your own network in about 100 ms, with live state on every key. Windows · pt/en/es · GPL-3.0
 ```
 
 The social preview can only be uploaded by hand: *Settings → General → Social preview →
@@ -42,11 +42,11 @@ gh api -X PUT repos/ffapd1989/tuacasa/private-vulnerability-reporting
 
 | Field | Value |
 |---|---|
-| Tag | `v1.1.1` |
-| Title | `Tua Casa 1.1.1` |
+| Tag | `v1.2.0` |
+| Title | `Tua Casa 1.2.0` |
 | Asset | `dist/com.felipedrummond.tuacasa.streamDeckPlugin`, built by `npm run pack` from the tagged commit |
 
-The version in the tag must match `Version` in the manifest (`1.1.1.0` — the Stream Deck
+The version in the tag must match `Version` in the manifest (`1.2.0.0` — the Stream Deck
 wants four digits). Each release's notes open with what changed since the one before, then
 repeat the install steps and the feature list for whoever arrives for the first time. The
 full history is in [CHANGELOG.md](../CHANGELOG.md).
@@ -54,9 +54,9 @@ full history is in [CHANGELOG.md](../CHANGELOG.md).
 Release notes:
 
 ```markdown
-![Tua Casa: your home on the Stream Deck](https://raw.githubusercontent.com/ffapd1989/tuacasa/v1.1.1/docs/img/social-preview-en.png)
+![Tua Casa: your home on the Stream Deck](https://raw.githubusercontent.com/ffapd1989/tuacasa/v1.2.0/docs/img/social-preview-en.png)
 
-**New in 1.1.1:** fixes for devices that go through the cloud and for devices that stop answering. A cloud device could be switched off from its key but not back on, and changes made in the Smart Life app never reached the key: both work now. A press on a device that does not answer warns within seconds instead of waiting for minutes, and the plugin no longer contacts that device several times a minute. Some sockets and wall switches that were missing from the list now appear, and **All off** switches them off too. Installing it over an earlier version keeps your keys and your paired account. Everything that changed: [CHANGELOG.md](https://github.com/ffapd1989/tuacasa/blob/main/CHANGELOG.md).
+**New in 1.2.0:** a **Sensor** key that shows one or two readings, live: temperature, humidity, battery, power and anything else a device measures. A thermostat shows the temperature it reads and the one it is set to. The key only shows, it never switches anything. Keys also recover on their own if the plugin's background process restarts. Coming from 1.1.0, you also get the fixes of 1.1.1 for devices that go through the cloud or stop answering. Installing it over an earlier version keeps your keys and your paired account, with nothing to rescan. Everything that changed: [CHANGELOG.md](https://github.com/ffapd1989/tuacasa/blob/main/CHANGELOG.md).
 
 ## Install
 
@@ -70,6 +70,7 @@ Python comes inside the package, so there is nothing else to install and no term
 
 - **Light / socket**: on and off, with live state and the watts where the device measures them. Each gang of a wall switch gets its own key.
 - **Blind**: open, close, stop, or move by a step. The key draws where the blind really is.
+- **Sensor**: one or two live readings, from temperature and humidity to battery and power.
 - **Scene**: run a scene from your app, or record what is on right now and replay it with a tap.
 - **All off**: hold it to switch off everything it can reach.
 - Commands go straight over your own network, in about 100 ms. Devices the plugin does not find there go through the cloud, and those that turn up later move to the network on their own.
@@ -82,8 +83,8 @@ Tuya®, Smart Life® and Tuya Smart® are registered trademarks of their respect
 ```
 
 ```powershell
-gh release create v1.1.1 dist/com.felipedrummond.tuacasa.streamDeckPlugin `
-  --title "Tua Casa 1.1.1" --notes-file <file with the notes above>
+gh release create v1.2.0 dist/com.felipedrummond.tuacasa.streamDeckPlugin `
+  --title "Tua Casa 1.2.0" --notes-file <file with the notes above>
 ```
 
 ## Announcement posts

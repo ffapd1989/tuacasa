@@ -44,7 +44,19 @@ gateway, not on their own. They are listed only when the account reports them on
 always go through the cloud path.
 
 **Colour and brightness are not implemented.** The data model is read and stored, but no action
-exposes them yet. Only on/off and blind position are wired up.
+exposes them yet. Only on/off, blind position and readings are wired up.
+
+**Thermostats are shown, not commanded.** The Sensor key displays the temperature a thermostat
+reads and the one it is set to. Switching it or changing its temperature is not implemented.
+
+**Sensors on battery update when they wake.** They sleep between reports and do not answer on the
+network, so a device that reports a battery and has nothing to switch always goes through the
+cloud. Its key keeps the last value it sent, which may be minutes or hours old.
+
+**A reading is as good as what the manufacturer declares.** The unit and the number of decimals
+come from the device's own specification, and some get it wrong. Mains power and voltage are the
+known case, and the plugin corrects them. If another reading shows ten times too much or too
+little, open an issue with the product name and the code shown in the Activity log.
 
 ## Things that cost time to discover
 

@@ -2,6 +2,29 @@
 
 # Histórico de versões
 
+## 1.2.0 — ainda não lançada
+
+**Novo**
+
+- Uma tecla de **Sensor** mostra uma ou duas medidas ao vivo: temperatura, umidade, bateria,
+  watts, volts e o que mais o aparelho medir e declarar com unidade. Um termostato mostra a
+  temperatura que mede e a que foi programada. Cada medida pode vir sozinha, com ícone ou com
+  um texto seu, e a segunda pode ser de outro aparelho.
+- A tecla só mostra. Um toque relê os valores e não liga nem desliga nada.
+- Não é preciso reescanear depois de atualizar: as medidas dos aparelhos que você já tem
+  aparecem cerca de dez segundos depois que o plugin inicia.
+
+**Corrigido**
+
+- Se o processo de fundo do plugin parava e voltava, todas as teclas ficavam congeladas na
+  última imagem até você trocar de página. Agora, elas voltam a acompanhar os aparelhos
+  sozinhas.
+
+**Bom saber**
+
+- Sensores a pilha dormem e só avisam de tempos em tempos, então as teclas deles vão pela
+  nuvem e só mudam quando o sensor acorda. O [LIMITS.pt-BR.md](LIMITS.pt-BR.md) explica.
+
 ## 1.1.1 — 26/12/2026
 
 **Corrigido**

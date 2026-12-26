@@ -19,7 +19,7 @@ rode de novo.
 | Campo | Valor |
 |---|---|
 | Visibilidade | Público |
-| Descrição | o bloco em inglês do [LAUNCH.md](LAUNCH.md#repository-settings) — 224 dos 350 caracteres que o GitHub permite |
+| Descrição | o bloco em inglês do [LAUNCH.md](LAUNCH.md#repository-settings) — 233 dos 350 caracteres que o GitHub permite |
 | Site | `https://marketplace.elgato.com/product/tua-casa-6cea9a78-5744-491b-886a-fbcbb99b672a` |
 | Tópicos | `stream-deck` `streamdeck-plugin` `elgato` `tuya` `smart-life` `smart-home` `home-automation` `local-control` `windows` |
 | Prévia social | [img/social-preview-en.png](img/social-preview-en.png) — 1280×640 |
@@ -27,7 +27,7 @@ rode de novo.
 | Relato privado de vulnerabilidade | ligado — o [SECURITY.pt-BR.md](../SECURITY.pt-BR.md) manda as pessoas para esse botão, e ele não existe até a opção ser ativada |
 
 A descrição diz, em português: plugin do Stream Deck para aparelhos compatíveis com Tuya
-(Smart Life, Tuya Smart) — luzes, tomadas, interruptores de parede, persianas e cenas,
+(Smart Life, Tuya Smart) — luzes, tomadas, interruptores de parede, persianas, sensores e cenas,
 comandados pela sua própria rede em cerca de 100 ms, com o estado ao vivo em cada tecla.
 Windows, pt/en/es, GPL-3.0.
 
@@ -41,21 +41,21 @@ não vai para o GitHub (ele aceita uma só). Ela serve para o post em português
 
 | Campo | Valor |
 |---|---|
-| Tag | `v1.1.1` |
-| Título | `Tua Casa 1.1.1` |
+| Tag | `v1.2.0` |
+| Título | `Tua Casa 1.2.0` |
 | Arquivo | `dist/com.felipedrummond.tuacasa.streamDeckPlugin`, gerado pelo `npm run pack` no commit da tag |
 
-O número da tag tem de bater com o `Version` do manifest (`1.1.1.0` — o Stream Deck quer
+O número da tag tem de bater com o `Version` do manifest (`1.2.0.0` — o Stream Deck quer
 quatro dígitos). As notas de cada versão abrem com o que mudou desde a anterior e depois
 repetem a instalação e os recursos, para quem chega pela primeira vez. O histórico completo
 está no [CHANGELOG.pt-BR.md](../CHANGELOG.pt-BR.md).
 
 As notas da versão estão em inglês no [LAUNCH.md](LAUNCH.md#the-release). Dizem: o que há de
-novo na 1.1.1 (o aparelho da nuvem que desligava e não religava, as mudanças feitas no app
-que não chegavam à tecla, o aviso em segundos quando um aparelho não responde, as tomadas e
-os interruptores que faltavam na lista, e instalar por cima de uma versão anterior mantém as
-teclas e a conta pareada); como instalar (baixar, dois cliques, parear com o
-código de usuário e o QR, Python já dentro); as quatro ações e a rota local de ~100 ms, com a
+novo na 1.2.0 (a tecla de Sensor, com uma ou duas medidas ao vivo, inclusive as de um
+termostato, que só mostra e nunca liga nem desliga; as teclas que se recuperam sozinhas quando
+o processo de fundo reinicia; as correções da 1.1.1, para quem vem da 1.1.0; e instalar por
+cima de uma versão anterior mantém as teclas e a conta pareada, sem reescanear); como instalar (baixar, dois cliques, parear com o
+código de usuário e o QR, Python já dentro); as cinco ações e a rota local de ~100 ms, com a
 nuvem para o que não está na rede; os requisitos; o link para o LIMITS; e o aviso de marcas
 registradas.
 

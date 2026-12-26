@@ -165,6 +165,7 @@ export function cloudDot(via: string): string {
 }
 
 const MIN_ART_SCALE = 0.42;
+const MIN_READING_SCALE = 0.6;
 
 function lastLabelBaseline(detail: string): number {
   return detail ? 56 : 62;
@@ -343,7 +344,7 @@ export function sensorKey(main: SensorLine, second: SensorLine | null, title: st
 
   const lines = wrapLabel(title, style);
   const kept = lines.filter(
-    (_line, index) => artScale(index + 1, detail, style) >= MIN_ART_SCALE);
+    (_line, index) => artScale(index + 1, detail, style) >= MIN_READING_SCALE);
   if (kept.length < lines.length) kept.push(clipToWidth(kept.pop() ?? "", style));
   return compose(headingSvg + mainSvg + secondSvg, cloudDot(via), kept.join("\n"), detail,
                  INK, style, toneOf(main));

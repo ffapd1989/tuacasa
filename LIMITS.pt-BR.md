@@ -43,7 +43,20 @@ há o que fazer.
 não sozinhos. Só aparecem quando a conta os reporta online, e sempre vão pelo caminho de nuvem.
 
 **Cor e brilho não estão implementados.** O modelo de dados é lido e guardado, mas nenhuma ação
-os expõe ainda. Só liga/desliga e posição de persiana estão ligados.
+os expõe ainda. Só liga/desliga, posição de persiana e medidas estão ligados.
+
+**Termostato aparece, mas não se comanda.** A tecla de Sensor mostra a temperatura que o
+termostato mede e a que foi programada. Ligá-lo, desligá-lo ou mudar a temperatura não está
+implementado.
+
+**Sensores a pilha se atualizam quando acordam.** Eles dormem entre um aviso e outro e não
+respondem na rede, então um aparelho que informa bateria e não tem nada para ligar vai sempre
+pela nuvem. A tecla guarda o último valor enviado, que pode ter minutos ou horas.
+
+**A medida vale o que o fabricante declara.** A unidade e o número de casas decimais vêm da
+especificação do próprio aparelho, e alguns declaram errado. Potência e tensão de tomada são o
+caso conhecido, e o plugin os corrige. Se outra medida aparecer dez vezes maior ou menor, abra
+uma issue com o nome do produto e o código que aparece no registro de Atividade.
 
 ## O que custou tempo para descobrir
 

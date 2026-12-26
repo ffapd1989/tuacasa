@@ -9,11 +9,16 @@ How to run, build and package: [CONTRIBUTING.md](CONTRIBUTING.md). Where it ship
 and the Elgato Marketplace) and what each asks for: [docs/PUBLISHING.md](docs/PUBLISHING.md).
 Platform traps: [LIMITS.md](LIMITS.md).
 
+What the Sensor key does today: [docs/spec/sensor-key.md](docs/spec/sensor-key.md). The words the
+code and the docs share: [GLOSSARY.md](GLOSSARY.md). Both are for whoever works on the code and
+exist in English only.
+
 ## Verify
 
 The worker has tests: `python -m pytest tests` from the repository root (`pip install pytest`).
-They run on fakes and never touch the network or the session. Before a commit, run them,
-then from `streamdeck-plugin/`:
+They run on fakes and never touch the network or the session. The key drawing has its own,
+on Node's runner: `npm test` from `streamdeck-plugin/`. Before a commit, run both, then from
+`streamdeck-plugin/`:
 
 | Change | Check |
 |---|---|

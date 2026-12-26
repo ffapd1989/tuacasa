@@ -2,6 +2,28 @@
 
 # Changelog
 
+## 1.2.0 — not released yet
+
+**New**
+
+- A **Sensor** key shows one or two readings, live: temperature, humidity, battery, watts,
+  volts and anything else a device measures and declares with a unit. A thermostat shows the
+  temperature it reads and the one it is set to. Each reading can stand alone, carry an icon
+  or carry a text of yours, and the second may come from another device.
+- The key only shows. Tapping it reads the values again and switches nothing.
+- There is nothing to rescan after updating: the readings of the devices you already have
+  appear about ten seconds after the plugin starts.
+
+**Fixed**
+
+- If the plugin's background process stopped and came back, every key stayed frozen on its
+  last picture until you changed page. Keys now follow their devices again on their own.
+
+**Good to know**
+
+- Sensors on battery sleep and report from time to time, so their keys go through the cloud
+  and change only when the sensor wakes. [LIMITS.md](LIMITS.md) explains.
+
 ## 1.1.1 — 2026-12-26
 
 **Fixed**

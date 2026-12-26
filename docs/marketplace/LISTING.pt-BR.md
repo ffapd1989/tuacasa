@@ -30,13 +30,13 @@ mostram as teclas soltas assim.
 O campo aceita Markdown. Entre 250 e 1.500 caracteres, em inglês; os primeiros 250 têm de
 ser texto sem formatação, porque viram o trecho que aparece na busca (as
 [diretrizes de produto](https://docs.elgato.com/guidelines/products/) da Elgato). O texto para
-colar é o bloco do [LISTING.md](LISTING.md#description) (1.469 caracteres, 1.489 se a loja
+colar é o bloco do [LISTING.md](LISTING.md#description) (1.472 caracteres, 1.493 se a loja
 contar cada quebra de linha como dois). O que ele diz, em português:
 
 - O primeiro parágrafo, sem formatação, apresenta o plugin: luzes, tomadas, interruptores de
   parede, persianas e cenas de aparelhos da plataforma Tuya ou Smart Life, os mesmos do app
   Smart Life ou Tuya Smart, respondendo em cerca de 100 ms pela sua rede.
-- **What it does**, em lista: uma tecla por saída, estado ao vivo com watts, persianas, cenas,
+- **What it does**, em lista: uma tecla por saída, estado ao vivo, persianas, sensores, cenas,
   o All off, a nuvem de reserva, os 14 ícones, as 9 cores e os três idiomas do painel.
 - **Setup**, em lista numerada: os três passos do pareamento dentro do painel.
 - **Requirements**: Windows 10 ou 11, Stream Deck 7.1 ou mais novo, aparelhos já no app e o PC
@@ -53,7 +53,7 @@ contar cada quebra de linha como dois). O que ele diz, em português:
 
 O vocabulário de tags só aparece dentro do Maker Console. O que escolher lá:
 
-- **Dispositivos:** todo Stream Deck com teclas — o plugin tem quatro ações de tecla e
+- **Dispositivos:** todo Stream Deck com teclas — o plugin tem cinco ações de tecla e
   nenhum layout de dial ou de faixa de toque.
 - **Sistema operacional:** só Windows.
 - **Tema:** smart home, automação residencial, iluminação, IoT.
@@ -63,13 +63,16 @@ O vocabulário de tags só aparece dentro do Maker Console. O que escolher lá:
 Os mesmos do [LISTING.md](LISTING.md#additional-links): código e documentação, política de
 privacidade, suporte (issues) e limitações conhecidas.
 
-## Notas da versão — 1.1.1
+## Notas da versão — 1.2.0
 
-O número é o `Version` do manifest no momento em que o pacote é gerado (`1.1.1.0`). O texto
-para colar está no [LISTING.md](LISTING.md#release-notes--111): um título em negrito e três
-itens, que dizem que aparelho da nuvem liga e desliga a cada toque e acompanha o app, que a
-tecla avisa em segundos quando o aparelho não responde e que aparecem na lista as tomadas e
-os interruptores que faltavam.
+O número é o `Version` do manifest no momento em que o pacote é gerado (`1.2.0.0`). A loja passa
+da 1.1.0 direto para esta, porque estava em recesso quando a 1.1.1 saiu, e por isso as notas
+trazem as correções das duas. O texto para colar está no
+[LISTING.md](LISTING.md#release-notes--120): um título em negrito e cinco itens, que apresentam a
+tecla de Sensor e dizem que aparelho da nuvem liga e desliga a cada toque e acompanha o app, que
+a tecla avisa em segundos quando o aparelho não responde, que aparecem na lista as tomadas e os
+interruptores que faltavam e que as teclas se recuperam sozinhas quando o processo de fundo
+reinicia.
 
 ## Notas da versão — a primeira na loja
 

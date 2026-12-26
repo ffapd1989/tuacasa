@@ -41,11 +41,12 @@ is what goes on a GitHub release; it is about 19 MB, nearly all of it Python and
 `npm run promo` redraws the plugin icon PNGs and the social preview cards in
 `docs/img/social-preview-*.png` from the real key functions.
 
-Two things that help before you touch the plugin:
+Three things that help before you touch the plugin:
 
 ```powershell
 python tools/probe.py list          # inventory and reachability, without the plugin
 npm run keys                        # renders every key state to docs/keys-<locale>.html
+npm test                            # the key drawing's tests
 python -m pytest tests              # the worker's tests, on fakes (pip install pytest)
 ```
 
@@ -97,7 +98,7 @@ picture it had. More of these in [LIMITS.md](LIMITS.md).
 ## Before opening a pull request
 
 - [ ] `npx tsc --noEmit` from `streamdeck-plugin/` is clean
-- [ ] `npm run build` succeeds
+- [ ] `npm run build` succeeds, and so do `npm test` and the worker's tests
 - [ ] `npm run keys` still renders, and you **looked at** the sheet — a typecheck is not
       visual proof
 - [ ] If you touched the panel or a key, you saw it on a real Stream Deck

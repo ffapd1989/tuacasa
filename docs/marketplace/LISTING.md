@@ -30,18 +30,19 @@ show their keys loose like this.
 The field takes Markdown. Between 250 and 1,500 characters, in English; the first 250 must
 be unformatted, because they become the search snippet (Elgato's
 [product guidelines](https://docs.elgato.com/guidelines/products/)). Paste everything inside
-the block (1,469 characters).
+the block (1,472 characters).
 
 ```markdown
 Control your smart home from the Stream Deck. Lights, sockets, wall switches, blinds and scenes from devices on the Tuya® or Smart Life® platform, the ones already in your Smart Life or Tuya Smart® app, go on your keys, answering in about 100 ms over your own network.
 
 **What it does**
 - One key per output: a 4-gang wall switch becomes four keys
-- Live state on every key, in sync with the phone, with watts where measured
+- Live state on every key, in sync with the phone
 - Blinds open, close, stop or nudge, and the key draws where the blind is
+- Sensors: temperature, humidity, battery, power
 - Scenes from your app, or recorded on the Deck
-- Hold **All off** to switch off everything at once
-- Cloud fallback for devices that refuse local control
+- Hold **All off** to switch everything off
+- Cloud fallback when local control is refused
 - 14 icons, 9 colours, your own label; panel in English, Portuguese and Spanish
 
 **Setup, inside the panel**
@@ -51,7 +52,7 @@ Control your smart home from the Stream Deck. Lights, sockets, wall switches, bl
 
 **Requirements:** Windows 10 or 11, Stream Deck 7.1 or later, devices set up in the app and the PC on their network.
 
-**Good to know:** pairing uses the app identity of Home Assistant's Tuya integration. If Tuya changes it, pairing stops until an update; devices on your network keep working.
+**Good to know:** pairing uses the app identity of Home Assistant's Tuya integration. If Tuya changes it, pairing stops until an update; your network devices keep working.
 
 Tuya, Smart Life and Tuya Smart are registered trademarks of their respective owners; this plugin is not affiliated with them. Open source under GPL-3.0, built on open-source libraries credited in the README: https://github.com/ffapd1989/tuacasa
 ```
@@ -60,7 +61,7 @@ Tuya, Smart Life and Tuya Smart are registered trademarks of their respective ow
 
 The tag vocabulary is only visible inside Maker Console. What to pick there:
 
-- **Devices:** every Stream Deck with keys — the plugin has four keypad actions and no dial
+- **Devices:** every Stream Deck with keys — the plugin has five keypad actions and no dial
   or touch-strip layout.
 - **Operating system:** Windows only.
 - **Theme:** smart home, home automation, lights, IoT.
@@ -74,16 +75,19 @@ The tag vocabulary is only visible inside Maker Console. What to pick there:
 | Support | https://github.com/ffapd1989/tuacasa/issues |
 | Known limits | https://github.com/ffapd1989/tuacasa/blob/main/LIMITS.md |
 
-## Release notes — 1.1.1
+## Release notes — 1.2.0
 
 The version number is whatever `Version` in the manifest says when the package is built
-(`1.1.1.0`). The field takes Markdown.
+(`1.2.0.0`). The field takes Markdown. The store goes from 1.1.0 straight to this one, because it
+was closed for the holidays when 1.1.1 came out, so the notes carry the fixes of both.
 
 ```markdown
-**What's new in 1.1.1**
+**What's new in 1.2.0**
+- New *Sensor* key: one or two live readings, such as temperature, humidity, battery and power, including what a thermostat reads and is set to
 - Cloud devices switch on and off with every press, and their keys follow changes made in the Smart Life app
 - A key warns within seconds when its device does not answer, and the plugin stops contacting that device over and over
 - Sockets and wall switches that were missing from the list now appear, and *All off* switches them off too
+- Keys recover on their own if the plugin's background process restarts
 ```
 
 ## Release notes — the first Marketplace version

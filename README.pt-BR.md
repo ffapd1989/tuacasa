@@ -21,7 +21,7 @@ funcionam, quais nunca vão funcionar, e por quê:
 [docs/TUYA.pt-BR.md](docs/TUYA.pt-BR.md). Sem afiliação com nenhuma das duas empresas —
 veja [Marcas](#marcas).
 
-Transforma teclas do Stream Deck nos interruptores, persianas e cenas da sua casa. As teclas
+Transforma teclas do Stream Deck nos interruptores, persianas, sensores e cenas da sua casa. As teclas
 **mostram o estado ao vivo** — acesas quando a luz está acesa, com o consumo real quando a
 tomada mede — e se atualizam sozinhas quando alguém mexe pelo celular.
 
@@ -46,6 +46,7 @@ inglês.</sup>
 |---|---|
 | **Luz / tomada** | Liga e desliga um dispositivo. Mostra aceso/apagado, sem contato, e watts quando houver |
 | **Persiana** | Abre, fecha, para, ou move a posição por uma fração que você escolhe |
+| **Sensor** | Mostra uma ou duas medidas: temperatura, umidade, bateria, watts e o que mais o aparelho medir. Não liga nem desliga nada |
 | **Cena** | Roda uma cena que você já criou no seu app, ou grava e reaplica uma sua |
 | **Apagar tudo** | Segure para apagar tudo o que ele alcança. Um toque curto não faz nada, de propósito |
 
@@ -65,6 +66,11 @@ spot só joga facho quando está aceso, o interruptor vira, a persiana desce at�
 realmente está.
 
 ![A galeria de ícones, acesos e apagados](docs/img/keys-icons-pt.png)
+
+**O sensor se explica sozinho.** Cada uma das duas medidas pode vir sozinha, com ícone ou com um
+texto seu, e elas podem ser de aparelhos diferentes.
+
+![Teclas de sensor: temperatura, umidade, termostato, bateria e consumo](docs/img/keys-sensor-pt.png)
 
 ## Requisitos
 

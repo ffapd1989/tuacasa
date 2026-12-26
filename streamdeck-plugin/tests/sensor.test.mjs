@@ -50,8 +50,10 @@ test("the number survives any label, which gives up lines before the number does
   const title = "Bedroom\nin the\ncorner\nupstairs";
   for (const size of [10, 20]) {
     for (const detail of ["", "offline"]) {
-      const texts = textsOf(sensorKey(line("25,2°"), null, title, detail, "lan",
-        labelled({ size })));
+      const key = sensorKey(line("25,2°"), null, title, detail, "lan", labelled({ size }));
+      const texts = textsOf(key);
+      const shrunkTo = Number(/scale\(([\d.]+)\) translate\(-36/.exec(svgOf(key))?.[1] ?? 1);
+      assert.ok(shrunkTo >= 0.6, `size ${size}: the number shrank to ${shrunkTo}`);
       assert.equal(texts[0], "25,2°");
       assert.ok(texts.length > (detail ? 2 : 1), `size ${size}: the label vanished`);
     }

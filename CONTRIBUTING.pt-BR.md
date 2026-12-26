@@ -41,11 +41,12 @@ Elgato deixa `*.log` de fora, então a pasta `logs/` nunca sai junto.
 O `npm run promo` redesenha os PNGs do ícone do plugin e os cartões de divulgação em
 `docs/img/social-preview-*.png` a partir das funções reais da tecla.
 
-Duas coisas que ajudam antes de mexer no plugin:
+Três coisas que ajudam antes de mexer no plugin:
 
 ```powershell
 python tools/probe.py list          # inventário e alcance, sem o plugin
 npm run keys                        # desenha todos os estados em docs/keys-<idioma>.html
+npm test                            # os testes do desenho da tecla
 python -m pytest tests              # os testes do worker, com dublês (pip install pytest)
 ```
 
@@ -98,7 +99,7 @@ a própria cópia, ou a tecla congela em silêncio no desenho que tinha. Tem mai
 ## Antes de abrir um pull request
 
 - [ ] `npx tsc --noEmit` a partir de `streamdeck-plugin/` está limpo
-- [ ] `npm run build` passa
+- [ ] `npm run build` passa, e também o `npm test` e os testes do worker
 - [ ] `npm run keys` ainda renderiza, e você **olhou** a folha — typecheck não é prova
       visual
 - [ ] Se mexeu no painel ou numa tecla, você viu num Stream Deck de verdade

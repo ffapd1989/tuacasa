@@ -20,7 +20,7 @@ this plugin can drive it. Which ones work, which never will, and why:
 [docs/TUYA.md](docs/TUYA.md). Not affiliated with either company — see
 [Trademarks](#trademarks).
 
-Turn Stream Deck keys into the light switches, blinds and scenes of your house. The keys
+Turn Stream Deck keys into the light switches, blinds, sensors and scenes of your house. The keys
 **show live state** — lit when the light is on, with the real power draw when the socket
 measures it — and they update on their own when someone changes something from the phone.
 
@@ -43,6 +43,7 @@ key. Nothing here is a mockup.</sup>
 |---|---|
 | **Light / socket** | Toggles one device. Shows on/off, offline, and watts when available |
 | **Blind** | Open, close, stop, or nudge the position by a step you choose |
+| **Sensor** | Shows one or two readings: temperature, humidity, battery, watts and anything else a device measures. It switches nothing |
 | **Scene** | Runs a scene you already built in your app, or records and replays one of your own |
 | **All off** | Hold to switch off everything it can reach. A short tap does nothing, on purpose |
 
@@ -62,6 +63,11 @@ spot only casts a beam when it is on, the switch flips, the blind hangs down as 
 actually is.
 
 ![The icon gallery, lit and unlit](docs/img/keys-icons-en.png)
+
+**Sensors speak for themselves.** Each of the two readings can stand alone, carry an icon or
+carry a text of yours, and they may come from different devices.
+
+![Sensor keys: temperature, humidity, thermostat, battery and power](docs/img/keys-sensor-en.png)
 
 ## Requirements
 
