@@ -33,7 +33,7 @@ stdin (one JSON object per line):
     {"cmd": "allOff"}
 
 stdout:
-    {"evt": "ready",    "loads": [...], "scenes": [...], "paired": true}
+    {"evt": "ready",    "loads": [...], "readings": [...], "scenes": [...], "paired": true}
     {"evt": "state",    "target": "<id>", "values": {...}, "online": true, "via": "lan"}
     {"evt": "qr",       "matrix": [[0,1,...], ...]}
     {"evt": "paired",   "ok": true, "user": "..."}
@@ -91,6 +91,12 @@ UNNUMBERED_SWITCH = "switch"
 SOCKET_STRIP_AND_WALL_SWITCH = ("cz", "pc", "kg")
 POSITION_CODE = "percent_control"
 CONTROL_CODE = "control"
+UNIT_SPELLING = {"℃": "°C", "℉": "°F", "kwh": "kWh", "kw·h": "kWh"}
+QUANTITY_BY_UNIT = {"W": "power", "V": "voltage", "mA": "current", "A": "current",
+                    "kWh": "energy"}
+QUANTITY_ORDER = ("temperature", "setpoint", "humidity", "battery", "power", "voltage",
+                  "current", "energy", "")
+TUYA_STANDARD_DECIMALS = {"cur_power": 1, "cur_voltage": 1}
 
 output_lock = threading.Lock()
 lan_ports_lock = threading.Lock()
@@ -158,6 +164,44 @@ def channels_of(record: dict) -> list:
             and record["category"] in SOCKET_STRIP_AND_WALL_SWITCH):
         return [UNNUMBERED_SWITCH]
     return []
+
+
+def has_outputs(record: dict) -> bool:
+    return bool(channels_of(record) or {"switch_led", POSITION_CODE} & set(record["functions"]))
+
+
+def quantity_of(code: str, unit: str, writable: bool) -> str:
+    if unit in ("°C", "°F"):
+        if writable:
+            return "setpoint" if "set" in code else ""
+        return "temperature"
+    if unit == "%":
+        return next((name for name in ("humidity", "battery") if name in code), "")
+    return QUANTITY_BY_UNIT.get(unit, "")
+
+
+def readings_of(device) -> list:
+    found = []
+    for code, specification in {**device.function, **device.status_range}.items():
+        try:
+            declared = json.loads(specification.values)
+            unit = declared["unit"].strip()
+            decimals = int(declared.get("scale", 0))
+        except (AttributeError, KeyError, TypeError, ValueError):
+            continue
+        unit = UNIT_SPELLING.get(unit.lower(), unit)
+        writable = code in device.function
+        if not unit or (writable and unit not in ("°C", "°F")):
+            continue
+        found.append({"code": code, "unit": unit,
+                      "decimals": TUYA_STANDARD_DECIMALS.get(code, decimals),
+                      "quantity": quantity_of(code, unit, writable)})
+    return sorted(found, key=lambda item: (QUANTITY_ORDER.index(item["quantity"]), item["code"]))
+
+
+def sleeps_between_reports(record: dict) -> bool:
+    on_battery = any(item["quantity"] == "battery" for item in record.get("readings", []))
+    return on_battery and not has_outputs(record)
 
 
 def dp_map(device) -> dict:
@@ -587,13 +631,9 @@ def build_inventory(cloud: Cloud, lan_scan) -> list:
     on_lan = lan_scan.result()
     inventory = []
     for device in cloud.session.device_map.values():
-        seen = on_lan.get(device.id, {})
-        reachable = device.id in on_lan
-        inventory.append({
+        record = {
             "id": device.id,
             "name": device.name,
-            "ip": seen.get("ip") if reachable else None,
-            "version": seen.get("version"),
             "localKey": device.local_key,
             "category": device.category,
             "product": readable_product(device.product_name),
@@ -601,12 +641,14 @@ def build_inventory(cloud: Cloud, lan_scan) -> list:
             "online": bool(device.online),
             "isSubDevice": bool(getattr(device, "sub", False)),
             "supportsLocal": bool(getattr(device, "support_local", False)),
-            "onLan": reachable,
-            "via": "lan" if reachable else "cloud",
             "functions": sorted(device.function.keys()),
+            "readings": readings_of(device),
             "dpMap": dp_map(device),
             "status": device.status,
-        })
+        }
+        seen = {} if sleeps_between_reports(record) else on_lan.get(device.id, {})
+        inventory.append({**record, "ip": seen.get("ip"), "version": seen.get("version"),
+                          "onLan": bool(seen), "via": "lan" if seen else "cloud"})
     inventory.sort(key=lambda item: (not item["onLan"], item["name"].lower()))
     return inventory
 
@@ -653,6 +695,7 @@ class Hub:
                 self.announce()
             return
         self.cloud, self.cloud_scenes = cloud, scenes
+        self.learn_readings()
         log(f"cloud connected (MQTT live) in {time.monotonic() - started:.0f}s, "
             f"{len(scenes)} scenes")
         self.announce()
@@ -691,6 +734,14 @@ class Hub:
         emit(evt="state", target=identifier, name=record["name"] if record else "",
              values=values, online=online, via=via)
 
+    def _reachable_records(self) -> list:
+        return [record for record in sorted(self.records.values(), key=lambda r: r["name"].lower())
+                if record["onLan"] or record["online"]]
+
+    def readings(self) -> list:
+        return [{"id": record["id"], "device": record["name"], "via": record["via"], **reading}
+                for record in self._reachable_records() for reading in record.get("readings", [])]
+
     def loads(self) -> list:
         """One entry per switchable output, not per device.
 
@@ -698,9 +749,7 @@ class Hub:
         because that is how it gets laid out: one Deck key per wall key.
         """
         result = []
-        for record in sorted(self.records.values(), key=lambda r: r["name"].lower()):
-            if not record["onLan"] and not record["online"]:
-                continue
+        for record in self._reachable_records():
             shared = {
                 "id": record["id"],
                 "device": record["name"],
@@ -724,7 +773,7 @@ class Hub:
         return result
 
     def announce(self) -> None:
-        emit(evt="ready", loads=self.loads(), scenes=self.cloud_scenes,
+        emit(evt="ready", loads=self.loads(), readings=self.readings(), scenes=self.cloud_scenes,
              localScenes=sorted(self._read_scenes().keys()),
              # Paired means "there is a session on disk", not "the cloud is up".
              # Otherwise a slow cloud would send the user back to the QR screen.
@@ -796,6 +845,22 @@ class Hub:
             f"{sum(record['onLan'] for record in inventory)} on your network")
         self.announce()
 
+    def learn_readings(self) -> None:
+        with self.inventory_lock:
+            learned = False
+            for identifier, device in self.cloud.session.device_map.items():
+                record = self.records.get(identifier)
+                readings = readings_of(device)
+                if not record or record.get("readings") == readings:
+                    continue
+                record["readings"] = readings
+                if sleeps_between_reports(record):
+                    record.update(onLan=False, via="cloud")
+                learned = True
+            if learned:
+                self._save_inventory()
+                self._refresh_lan()
+
     def _replace_inventory(self, inventory: list) -> None:
         with self.inventory_lock:
             self.records = {record["id"]: record for record in inventory}
@@ -834,7 +899,7 @@ class Hub:
         for identifier, seen in on_lan.items():
             record = self.records.get(identifier)
             if (not record or record["isSubDevice"] or not record["supportsLocal"]
-                    or not record["dpMap"]):
+                    or not record["dpMap"] or sleeps_between_reports(record)):
                 continue
             if record["onLan"]:
                 if (record["ip"], record["version"]) != (seen["ip"], seen["version"]):

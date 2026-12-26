@@ -450,3 +450,113 @@ def test_sockets_whose_switch_has_no_number_are_listed_switched_and_saved(tmp_pa
 
     hub.cloud = SimpleNamespace(state_of=lambda identifier: ({"switch": True}, True))
     assert hub._snapshot() == {"plainsocket": {"switch": True}}
+
+
+def declared(identifier, category, functions, status, **more):
+    def specs(entries):
+        return {code: SimpleNamespace(code=code, type=kind, values=json.dumps(values))
+                for code, (kind, values) in entries.items()}
+
+    return CustomerDevice(id=identifier, name=identifier, local_key="key", category=category,
+                          product_name="", online=True, sub=False, support_local=True,
+                          function=specs(functions), status_range=specs(status),
+                          local_strategy={}, status={}, **more)
+
+
+def thermostat():
+    celsius = {"unit": "℃", "min": 50, "max": 350, "scale": 1, "step": 5}
+    return declared("thermostat", "wk", {
+        "switch": ("Boolean", {}), "temp_set": ("Integer", celsius),
+        "upper_temp": ("Integer", celsius),
+        "countdown_1": ("Integer", {"unit": "s", "min": 0, "max": 86400, "scale": 0}),
+    }, {
+        "switch": ("Boolean", {}), "temp_set": ("Integer", celsius),
+        "temp_current": ("Integer", celsius), "upper_temp": ("Integer", celsius),
+        "countdown_1": ("Integer", {"unit": "s", "min": 0, "max": 86400, "scale": 0}),
+        "mode": ("Enum", {"range": ["auto", "manual"]}),
+    })
+
+
+def climate_sensor(**functions):
+    return declared("climate", "wsdcg", functions, {
+        "va_temperature": ("Integer", {"unit": "℃", "scale": "1"}),
+        "va_humidity": ("Integer", {"unit": "%", "scale": "0"}),
+        "battery_percentage": ("Integer", {"unit": "%", "scale": "0"}),
+        "switch_hint": ("Integer", {"min": 0, "max": 9, "scale": 0})})
+
+
+def test_readings_are_what_the_device_declares_with_a_unit():
+    def summary(device):
+        return [(item["code"], item["quantity"], item["unit"], item["decimals"])
+                for item in tuacasa.readings_of(device)]
+
+    assert summary(thermostat()) == [("temp_current", "temperature", "°C", 1),
+                                     ("temp_set", "setpoint", "°C", 1),
+                                     ("upper_temp", "", "°C", 1)]
+    assert summary(climate_sensor()) == [("va_temperature", "temperature", "°C", 1),
+                                         ("va_humidity", "humidity", "%", 0),
+                                         ("battery_percentage", "battery", "%", 0)]
+
+
+def test_mains_power_and_voltage_ignore_the_decimals_some_plugs_declare_wrong():
+    plug = declared("plug", "cz", {}, {
+        "cur_voltage": ("Integer", {"unit": "V", "scale": 0}),
+        "cur_power": ("Integer", {"unit": "W", "scale": 0}),
+        "cur_current": ("Integer", {"unit": "mA", "scale": 0}),
+        "add_ele": ("Integer", {"unit": "kW·h", "scale": 3})})
+    assert {item["code"]: (item["unit"], item["decimals"])
+            for item in tuacasa.readings_of(plug)} == {
+        "cur_power": ("W", 1), "cur_voltage": ("V", 1), "cur_current": ("mA", 0),
+        "add_ele": ("kWh", 3)}
+
+
+def test_a_device_with_an_unreadable_specification_does_not_stop_the_others():
+    broken = climate_sensor()
+    broken.status_range["va_temperature"].values = "not json"
+    assert [item["code"] for item in tuacasa.readings_of(broken)] == [
+        "va_humidity", "battery_percentage"]
+
+
+def test_an_inventory_saved_before_1_2_learns_its_readings_without_a_rescan(tmp_path, capsys):
+    old = {**record("thermostat", True, ip="192.0.2.5"), "category": "wk",
+           "functions": ["switch", "temp_set"]}
+    hub = hub_with(tmp_path, old)
+    hub.announce()
+    hub.cloud = SimpleNamespace(session=SimpleNamespace(
+        device_map={"thermostat": thermostat(), "stranger": climate_sensor()}))
+    hub.learn_readings()
+    hub.announce()
+    before, after = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert before["readings"] == [] and before["loads"] == after["loads"] == []
+    assert [(item["id"], item["device"], item["via"], item["code"])
+            for item in after["readings"]] == [
+        ("thermostat", "thermostat", "lan", "temp_current"),
+        ("thermostat", "thermostat", "lan", "temp_set"),
+        ("thermostat", "thermostat", "lan", "upper_temp")]
+    [saved] = json.loads((tmp_path / "devices.json").read_text(encoding="utf-8"))["devices"]
+    assert [item["code"] for item in saved["readings"]] == ["temp_current", "temp_set", "upper_temp"]
+
+
+def test_a_sensor_on_battery_stays_on_the_cloud_because_it_sleeps(tmp_path, monkeypatch):
+    monkeypatch.setattr(tuacasa, "local_error", lambda record, seen: "")
+    heard = {"climate": {"ip": "192.0.2.5", "version": "3.4"}}
+    scan = SimpleNamespace(result=lambda: heard)
+
+    def inventory_of(device):
+        cloud = SimpleNamespace(session=SimpleNamespace(device_map={"climate": device}))
+        return cloud, tuacasa.build_inventory(cloud, scan)
+
+    cloud, [sensor] = inventory_of(climate_sensor(temp_unit_convert=("Enum", {})))
+    assert (sensor["onLan"], sensor["via"]) == (False, "cloud")
+    sensor["dpMap"] = {"1": "va_temperature"}
+    hub = hub_with(tmp_path, sensor)
+    hub.absorb_scan(heard)
+    assert hub.records["climate"]["onLan"] is False
+
+    hub.records["climate"].update(onLan=True, via="lan", readings=[])
+    hub.cloud = cloud
+    hub.learn_readings()
+    assert (hub.records["climate"]["onLan"], hub.records["climate"]["via"]) == (False, "cloud")
+
+    _, [lantern] = inventory_of(climate_sensor(switch_led=("Boolean", {})))
+    assert (lantern["onLan"], lantern["via"]) == (True, "lan")
