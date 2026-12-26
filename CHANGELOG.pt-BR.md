@@ -16,6 +16,9 @@
 - Um aparelho que parou de responder era procurado várias vezes por minuto, sem fim. Agora, o
   plugin espera mais a cada falha, até cerca de três minutos, e tenta na hora quando você
   toca na tecla.
+- Algumas tomadas e alguns interruptores nunca apareciam na lista, porque chamam o
+  liga/desliga de `switch`, e não de `switch_1`. Agora aparecem, e o **Apagar tudo** também
+  os desliga.
 
 ## 1.1.0 — 15/12/2026
 

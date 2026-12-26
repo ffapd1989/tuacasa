@@ -87,6 +87,8 @@ DETAIL_WORKERS = 8
 WATCH_EVERY_SECONDS = 300
 PAIRING_ATTEMPTS = 150
 CHANNEL_RE = re.compile(r"switch_\d+")
+UNNUMBERED_SWITCH = "switch"
+SOCKET_STRIP_AND_WALL_SWITCH = ("cz", "pc", "kg")
 POSITION_CODE = "percent_control"
 CONTROL_CODE = "control"
 
@@ -146,6 +148,16 @@ def readable_product(product) -> str:
     for term, translation in INDUSTRY_TERMS.items():
         text = text.replace(term, translation)
     return text.strip(" -—·")
+
+
+def channels_of(record: dict) -> list:
+    numbered = sorted(code for code in record["functions"] if CHANNEL_RE.fullmatch(code))
+    if numbered:
+        return numbered
+    if (UNNUMBERED_SWITCH in record["functions"]
+            and record["category"] in SOCKET_STRIP_AND_WALL_SWITCH):
+        return [UNNUMBERED_SWITCH]
+    return []
 
 
 def dp_map(device) -> dict:
@@ -697,10 +709,10 @@ class Hub:
                 "version": record.get("version") or "",
                 "via": record["via"],
             }
-            channels = sorted(c for c in record["functions"] if CHANNEL_RE.fullmatch(c))
+            channels = channels_of(record)
             for code in channels:
-                number = code.split("_")[1]
-                fallback = f"{record['name']} — {number}" if len(channels) > 1 else record["name"]
+                fallback = (f"{record['name']} — {code.split('_')[1]}" if len(channels) > 1
+                            else record["name"])
                 result.append({**shared, "code": code, "kind": "onoff",
                                "name": self.names.get(f"{record['id']}.{code}") or fallback})
             if "switch_led" in record["functions"]:
@@ -748,7 +760,7 @@ class Hub:
         existing = self._read_names()
         template = {}
         for record in self.records.values():
-            channels = sorted(c for c in record["functions"] if CHANNEL_RE.fullmatch(c))
+            channels = channels_of(record)
             if len(channels) <= 1:
                 continue
             for code in channels:
@@ -852,12 +864,12 @@ class Hub:
 
     def _snapshot(self) -> dict:
         """Current on/off and position of everything reachable."""
-        interesting = lambda code: (CHANNEL_RE.fullmatch(code)
-                                    or code in ("switch_led", POSITION_CODE))
+        interesting = lambda record, code: (code in channels_of(record)
+                                            or code in ("switch_led", POSITION_CODE))
         picture = {}
         for identifier, device in self.lan.items():
             for code, value in device.state.items():
-                if interesting(code):
+                if interesting(device.record, code):
                     picture.setdefault(identifier, {})[code] = value
         if self.cloud:
             for identifier, record in self.records.items():
@@ -867,7 +879,7 @@ class Hub:
                 if not online:
                     continue
                 for code, value in values.items():
-                    if interesting(code):
+                    if interesting(record, code):
                         picture.setdefault(identifier, {})[code] = value
         return picture
 
@@ -895,7 +907,7 @@ class Hub:
 
     def all_off(self) -> None:
         for record in self.records.values():
-            switches = [c for c in record["functions"] if CHANNEL_RE.fullmatch(c)]
+            switches = channels_of(record)
             if "switch_led" in record["functions"]:
                 switches.append("switch_led")
             if not switches:

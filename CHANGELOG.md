@@ -16,6 +16,8 @@
 - A device that stopped answering was contacted several times a minute, without end. The
   plugin now waits longer after each failure, up to about three minutes, and tries at once
   when you press the key.
+- Some sockets and wall switches never appeared in the list, because they call their on/off
+  `switch` instead of `switch_1`. They do now, and **All off** switches them off too.
 
 ## 1.1.0 — 2026-12-15
 

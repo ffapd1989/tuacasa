@@ -428,3 +428,25 @@ def test_a_command_acknowledged_without_a_state_moves_the_key(monkeypatch):
     assert errors.empty()
     device.stop()
     device.join(2)
+
+
+def test_sockets_whose_switch_has_no_number_are_listed_switched_and_saved(tmp_path, monkeypatch):
+    def device(identifier, category, *functions):
+        return {**record(identifier, False), "category": category, "functions": list(functions)}
+
+    hub = hub_with(tmp_path, device("plainsocket", "cz", "switch", "countdown_1"),
+                   device("wallswitch", "kg", "switch", "switch_1", "switch_2"),
+                   device("heater", "qn", "switch"))
+    assert [(load["name"], load["code"], load["kind"]) for load in hub.loads()] == [
+        ("plainsocket", "switch", "onoff"),
+        ("wallswitch — 1", "switch_1", "onoff"), ("wallswitch — 2", "switch_2", "onoff")]
+
+    sent = {}
+    monkeypatch.setattr(hub, "dispatch", lambda identifier, task: sent.update(
+        {identifier: task["values"]}))
+    hub.all_off()
+    assert sent == {"plainsocket": {"switch": False},
+                    "wallswitch": {"switch_1": False, "switch_2": False}}
+
+    hub.cloud = SimpleNamespace(state_of=lambda identifier: ({"switch": True}, True))
+    assert hub._snapshot() == {"plainsocket": {"switch": True}}
