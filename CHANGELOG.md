@@ -10,6 +10,12 @@
   the other way around, until the next rescan. Each press now does the opposite of the last.
 - Changes made in the Smart Life app, or on the device itself, now reach the keys of devices
   that go through the cloud.
+- A press on a device that does not answer on your network waited for minutes, and the key
+  could show it as switched anyway. The key now warns within seconds, stays as it was, and
+  the press is not carried out later, when nobody expects it.
+- A device that stopped answering was contacted several times a minute, without end. The
+  plugin now waits longer after each failure, up to about three minutes, and tries at once
+  when you press the key.
 
 ## 1.1.0 — 2026-12-15
 

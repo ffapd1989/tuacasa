@@ -62,16 +62,16 @@ With the keys in hand, the worker stops needing the internet for commands.
 
 Devices announce themselves on the network by UDP broadcast, and that announcement carries
 the address and the protocol version the device speaks
-([`worker/tuacasa.py:163`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L163)).
+([`worker/tuacasa.py:164`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L164)).
 The worker crosses that with the account's inventory
-([`worker/tuacasa.py:552`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L552)):
+([`worker/tuacasa.py:572`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L572)):
 the network says *where*, the account says *what* and *with which key*. Commands then go
 straight over TCP 6668, AES-encrypted, on a connection held open per device.
 
 The worker keeps listening after that, for 18 seconds right after it starts and then every
 five minutes. A device that turns up later, switched off during pairing or moved to a new
 address by the router, goes local on its own once it accepts the key saved for it
-([`worker/tuacasa.py:800`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L800)).
+([`worker/tuacasa.py:820`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L820)).
 A device that refuses that key stays on the cloud, and the log says so once.
 
 Two vocabularies meet here, and the difference is worth knowing:

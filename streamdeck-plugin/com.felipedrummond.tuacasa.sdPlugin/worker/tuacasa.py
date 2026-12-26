@@ -79,6 +79,7 @@ REREAD_SECONDS = 15
 RECONNECT_SECONDS = 5
 MAX_RECONNECT_SECONDS = 300
 SOCKET_SECONDS = 8
+SOCKET_RETRIES = 1
 LISTEN_SECONDS = 0.4
 OUTAGE_AFTER_FAILURES = 2
 DISCOVERY_RETRIES = 18
@@ -256,8 +257,13 @@ class LanDevice(threading.Thread):
         if force or was_offline or self.state != previous:
             self.publish(self.identifier, self.state, True, "lan")
 
+    def _require_connection(self, answer):
+        if isinstance(answer, dict) and "Err" in answer and self.link.socket is None:
+            raise ConnectionError(f"{answer['Error']} ({answer['Err']})")
+        return answer
+
     def _read(self, force: bool = False) -> None:
-        answer = self.link.status()
+        answer = self._require_connection(self.link.status())
         if isinstance(answer, dict) and "dps" in answer:
             self._absorb(answer["dps"], force=force)
         elif force:
@@ -270,7 +276,7 @@ class LanDevice(threading.Thread):
         only learn about the change when the push arrived, roughly a second later.
         """
         dp = self._dp_for(code)
-        answer = self.link.set_value(dp, value)
+        answer = self._require_connection(self.link.set_value(dp, value))
         if isinstance(answer, dict) and isinstance(answer.get("dps"), dict):
             self._absorb(answer["dps"])
         else:
@@ -293,12 +299,23 @@ class LanDevice(threading.Thread):
             return
         raise ValueError(f"unknown command: {command}")
 
-    def _drain(self) -> None:
+    def _clear_wake(self) -> None:
         try:
             while self.wake_reader.recv(4096):
                 pass
         except (BlockingIOError, OSError):
             pass
+
+    def _fail_requests(self, error: Exception) -> None:
+        self._clear_wake()
+        if self.requests.empty():
+            return
+        while not self.requests.empty():
+            self.requests.get_nowait()
+        emit(evt="error", target=self.identifier, message=f"{type(error).__name__}: {error}")
+
+    def _drain(self) -> None:
+        self._clear_wake()
         while True:
             try:
                 task = self.requests.get_nowait()
@@ -317,6 +334,7 @@ class LanDevice(threading.Thread):
                                version=float(self.record["version"]))
         link.set_socketTimeout(SOCKET_SECONDS)
         link.set_socketPersistent(True)
+        link.set_socketRetryLimit(SOCKET_RETRIES)
         self.link = link
 
     def _listen(self) -> None:
@@ -384,11 +402,13 @@ class LanDevice(threading.Thread):
                 except Exception:
                     pass
                 self.link = None
+                self._fail_requests(error)
                 # Back off instead of hammering: a device that is simply not there
                 # otherwise retries forever and buries the log in noise.
                 delay = min(RECONNECT_SECONDS * (2 ** min(self.failures - 1, 5)),
                             MAX_RECONNECT_SECONDS)
-                self.stopping.wait(delay)
+                if not self.stopping.is_set():
+                    select.select([self.wake_reader], [], [], delay)
         if self.link:
             try:
                 self.link.close()
@@ -746,7 +766,7 @@ class Hub:
         self.records, self.cloud, self.cloud_scenes = {}, None, []
         self.session_expired = False
         for device in self.lan.values():
-            device.stopping.set()
+            device.stop()
         self.lan = {}
         self.announce()
 

@@ -65,16 +65,16 @@ Com as chaves na mão, o worker deixa de precisar da internet para comandar.
 
 Os aparelhos se anunciam na rede por broadcast UDP, e esse anúncio carrega o endereço e a
 versão de protocolo que o aparelho fala
-([`worker/tuacasa.py:163`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L163)).
+([`worker/tuacasa.py:164`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L164)).
 O worker cruza isso com o inventário da conta
-([`worker/tuacasa.py:552`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L552)):
+([`worker/tuacasa.py:572`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L572)):
 a rede diz *onde*, a conta diz *o quê* e *com qual chave*. Os comandos então vão direto
 por TCP 6668, cifrados em AES, numa conexão mantida aberta por aparelho.
 
 Depois disso, o worker continua escutando a rede por 18 segundos, logo que inicia e depois
 a cada cinco minutos. Um aparelho que aparece mais tarde, desligado durante o pareamento ou
 levado a outro endereço pelo roteador, passa sozinho para a rede local quando aceita a chave
-guardada para ele ([`worker/tuacasa.py:800`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L800)).
+guardada para ele ([`worker/tuacasa.py:820`](../streamdeck-plugin/com.felipedrummond.tuacasa.sdPlugin/worker/tuacasa.py#L820)).
 Aparelho que recusa a chave continua pela nuvem, e o registro avisa uma vez.
 
 Dois vocabulários se encontram aqui, e vale conhecer a diferença:

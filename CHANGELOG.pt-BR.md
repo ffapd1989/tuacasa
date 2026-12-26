@@ -10,6 +10,12 @@
   contrário, até o próximo reescaneamento. Agora, cada toque faz o oposto do anterior.
 - Mudanças feitas no app Smart Life, ou no próprio aparelho, agora chegam às teclas dos
   aparelhos que vão pela nuvem.
+- Um toque num aparelho que não responde na sua rede esperava minutos, e a tecla podia
+  mostrá-lo como ligado ou desligado mesmo assim. Agora, a tecla avisa em segundos, fica como
+  estava, e o toque não é executado mais tarde, quando ninguém espera.
+- Um aparelho que parou de responder era procurado várias vezes por minuto, sem fim. Agora, o
+  plugin espera mais a cada falha, até cerca de três minutos, e tenta na hora quando você
+  toca na tecla.
 
 ## 1.1.0 — 15/12/2026
 

@@ -1,4 +1,6 @@
 import json
+import queue
+import socket
 import sys
 import threading
 import time
@@ -255,6 +257,7 @@ def test_a_device_on_a_new_address_is_reconnected_without_probing(tmp_path, monk
 
 class FakeLink:
     status_answer = {"dps": {"1": True}}
+    set_answer = None
 
     def __init__(self, *args, **kwargs):
         self.socket = None
@@ -266,6 +269,12 @@ class FakeLink:
 
     def set_socketPersistent(self, persistent):
         pass
+
+    def set_socketRetryLimit(self, limit):
+        self.retry_limit = limit
+
+    def set_value(self, dp, value):
+        return self.set_answer
 
     def status(self):
         return self.status_answer
@@ -347,3 +356,75 @@ def test_parallel_requests_wait_for_a_single_token_refresh():
         thread.join()
     assert refreshes == ["/v1.0/m/token/single-use"]
     assert seen == ["fresh"] * 8
+
+
+UNREACHABLE = {"Error": "Network Error: Device Unreachable", "Err": "905", "Payload": None}
+
+
+class OpenLink(FakeLink):
+    def __init__(self, *args, **kwargs):
+        super().__init__()
+        self.both_ends = socket.socketpair()
+        self.socket = self.both_ends[0]
+
+
+def lan_device(monkeypatch, link=FakeLink, **answers):
+    monkeypatch.setattr(tuacasa.tinytuya, "Device", link)
+    for name, answer in answers.items():
+        monkeypatch.setattr(FakeLink, name, answer)
+    published, errors = queue.Queue(), queue.Queue()
+    monkeypatch.setattr(tuacasa, "emit", lambda **fields: errors.put(fields))
+    device = tuacasa.LanDevice(record("lamp", True, ip="192.0.2.5"),
+                               lambda _, values, online, via: published.put((dict(values), online)))
+    device.start()
+    return device, published, errors
+
+
+def test_a_press_on_a_device_that_does_not_answer_fails_at_once_and_is_not_kept(monkeypatch):
+    device, published, errors = lan_device(monkeypatch, status_answer=UNREACHABLE)
+    time.sleep(0.2)
+    first_link = FakeLink.last
+    device.request({"cmd": "toggle", "code": "switch_1"})
+    failure = errors.get(timeout=2)
+    assert failure["target"] == "lamp" and "905" in failure["message"]
+    assert published.get(timeout=2) == ({}, False)
+    assert device.requests.empty()
+    assert FakeLink.last is not first_link and first_link.closed.is_set()
+    assert FakeLink.last.retry_limit == 1
+
+    second_link = FakeLink.last
+    time.sleep(0.3)
+    assert FakeLink.last is second_link and published.empty()
+    device.stop()
+    device.join(2)
+    assert not device.is_alive()
+
+
+def test_a_command_the_device_never_got_does_not_change_the_key(monkeypatch):
+    device, published, errors = lan_device(monkeypatch, set_answer=UNREACHABLE)
+    assert published.get(timeout=2) == ({"switch_1": True}, True)
+    device.request({"cmd": "toggle", "code": "switch_1"})
+    assert "905" in errors.get(timeout=2)["message"]
+    assert device.state == {"switch_1": True}
+    device.stop()
+    device.join(2)
+
+
+def test_an_unreadable_answer_on_an_open_connection_is_not_an_outage(monkeypatch):
+    device, published, errors = lan_device(
+        monkeypatch, link=OpenLink,
+        status_answer={"Error": "Unexpected Payload", "Err": "904", "Payload": None})
+    assert published.get(timeout=2) == ({}, True)
+    assert device.failures == 0
+    device.stop()
+    device.join(2)
+
+
+def test_a_command_acknowledged_without_a_state_moves_the_key(monkeypatch):
+    device, published, errors = lan_device(monkeypatch)
+    assert published.get(timeout=2) == ({"switch_1": True}, True)
+    device.request({"cmd": "toggle", "code": "switch_1"})
+    assert published.get(timeout=2) == ({"switch_1": False}, True)
+    assert errors.empty()
+    device.stop()
+    device.join(2)
