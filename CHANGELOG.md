@@ -2,7 +2,7 @@
 
 # Changelog
 
-## 1.1.1 — not released yet
+## 1.1.1 — 2026-12-26
 
 **Fixed**
 
